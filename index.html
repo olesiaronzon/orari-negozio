@@ -134,6 +134,11 @@ select,input[type=text]{width:100%;min-height:50px;border-radius:10px;border:1px
 .bg .bt{font-weight:700;color:var(--mut);text-align:right;line-height:40px;font-size:15px}
 .bg .bc{height:40px;border-radius:9px;display:flex;align-items:center;padding-left:10px;font-size:13px;color:var(--mut)}
 .bg .bc.on{color:#111;font-weight:700}
+.dvw{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-4px 0 4px}.dvw .back{margin:0}
+.vg{--rh:max(17px,calc((100dvh - var(--th,150px) - 196px - env(safe-area-inset-bottom)) / 24))}
+.vg .cell{height:var(--rh);border-radius:4px}.vg .t{line-height:var(--rh);font-size:11px}
+.vg .ph{top:var(--th,116px);padding:2px;font-size:13px}.vg .ph small{font-size:11px}
+.sh .vg .cell{height:28px}.sh .vg .t{line-height:28px}
 </style></head><body>
 <div class="top" id="top" hidden></div>
 <main id="app"><p class="empty">Carico l'app…</p></main>
@@ -193,7 +198,7 @@ function subscribe(){
   const t=setTimeout(()=>{slow=true;render()},10000);
   if(unsubL)unsubL();locked=false;
   unsubL=db.doc('settimane/'+ymd(wk)).onSnapshot(s=>{locked=!!(s.exists&&s.data().locked);if(!paint)render()},()=>{});
-  unsub=db.collection('ore').where('week','==',ymd(wk)).onSnapshot(snap=>{
+  unsub=db.collection('ore').where('week','==',ymd(wk)).onSnapshot({includeMetadataChanges:true},snap=>{
     docs={};for(const d of snap.docs)if(d.exists)docs[d.id]=d.data();
     if(!snap.metadata.fromCache){loaded=true;slow=false;clearTimeout(t)}
     if(!paint)render();
@@ -259,7 +264,7 @@ function weekView(mode){ /* capo: modifica previsto · view: solo vedere · mie:
   const today=ymd(new Date());
   let h=mode==='mie'||mode==='rev'?'':legend();
   if(mode==='capo'&&locked)h+='<div class="msg" style="border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card))">✓ Settimana confermata. Per cambiare qualcosa premi "Modifica settimana" in fondo.</div>';
-  else if(mode==='capo')h+='<p class="hint">Dal telefono tocca una riga (o il nome) per aprire quel giorno in grande e colorare comodo. Puoi anche trascinare il dito lungo la riga. Si salva da solo. Le zone scure sono gli orari di chiusura.</p>';
+  else if(mode==='capo')h+='<p class="hint">Dal telefono tocca un giorno (o "Apri giorno") per aprirlo in grande e colorare comodo. Si salva da solo. Le zone scure sono gli orari di chiusura.</p>';
   if(mode==='mie')h+='<p class="hint">La tua riga mostra le ore previste. Se hai lavorato così premi "Confermo". Se no, tocca la tua riga per aprirla in grande, sistema le ore e poi premi "Confermo".</p>';
   if(mode==='capo'&&!locked&&db&&loaded&&!Object.keys(docs).length)h+=`<button class="big sec" data-a="copy">Copia i turni della settimana scorsa</button>`;
   let hrs='<span></span>';for(let i=0;i<N;i+=2)hrs+=`<span class="h">${Math.floor((START+i*30)/60)}</span>`;hrs+='<span class="h" style="grid-column:auto;text-align:right">Tot</span>';
@@ -276,7 +281,7 @@ function weekView(mode){ /* capo: modifica previsto · view: solo vedere · mie:
       else if(mode==='mie'&&p.id===me){dk='d:'+k;if(!pend[dk])work[dk]=new Set(x?(x.done?x.done:x.plan):[]);on=work[dk];
         const plan=new Set(x?.plan||[]);ex=s=>!on.has(s)&&plan.has(s)?' miss':on.has(s)&&!plan.has(s)?' plus':''}
       else{on=new Set(planOf(d,p.id));if(mode==='mie')dim=' dim'}
-      g+=`<span class="n${dim}${dk?' bn':''}"${dk?` data-a="big" data-v="${esc(dk)}"`:''}>${p.n}${dk?' ✎':''}</span>`;
+      const bk=dk&&dk.startsWith('d:');g+=`<span class="n${dim}${bk?' bn':''}"${bk?` data-a="big" data-v="${esc(dk)}"`:''}>${p.n}${bk?' ✎':''}</span>`;
       for(let s=0;s<N;s++)g+=`<span class="c${on.has(s)?' on':''}${s%2===0?' hr':''}${CL(s)?' cl':''}${ex(s)}${dim}" style="--c:${p.c}"${dk?` data-k="${dk}" data-s="${s}"`:''}></span>`;
       g+=`<span class="tt${dim}"${dk?` id="tot-${dk}"`:''}>${on.size?fh(on.size*30):''}</span>`;
     }
@@ -309,7 +314,7 @@ function gridHTML(cols,editable){
   let h=`<div class="vg" style="grid-template-columns:46px repeat(${cols.length},minmax(0,1fr))"><span></span>`;
   h+=cols.map(c=>`<div class="ph" style="--c:${BY[c.who].c}">${BY[c.who].n}<small id="tot-${esc(c.k)}">${fh(c.on.size*30)}</small></div>`).join('');
   for(let s=0;s<N;s++){
-    h+=`<span class="t${s%2?' half':''}">${tm(s)}</span>`;
+    h+=`<span class="t${s%2?' half':''}">${s%2?'':tm(s)}</span>`;
     h+=cols.map(c=>`<span class="cell${c.on.has(s)?' on':''}${s%2===0&&s?' full':''}${editable?'':' ro'}${CL(s)?' cl':''} ${c.cls?c.cls(s):''}" style="--c:${BY[c.who].c}"${editable?` data-k="${esc(c.k)}" data-s="${s}"`:''}></span>`).join('');
   }
   return h+'</div>';
@@ -321,9 +326,7 @@ function dayView(){
     const done=x&&x.st!=='prev'&&x.done?new Set(x.done):null;
     return {k,who:p.id,on:work[k],cls:s=>!done?'':(!work[k].has(s)&&done.has(s)?'plus':work[k].has(s)&&!done.has(s)?'miss':'')}});
   const info=P.map(p=>{const x=rec(key(d,p.id));if(!x||x.st==='prev')return '';return `<div class="note"><b style="color:var(--ink)">${p.n}:</b> ${x.st==='ok'?'confermato ✓':'fatto '+esc(runs(x.done||[]))}${x.nota?' · '+esc(x.nota):''}</div>`}).join('');
-  return `<button class="back" data-a="back">‹ Torna alla settimana</button>
-  <h1>${dayLbl(d)}</h1>
-  ${capo&&!locked?'<p class="hint">Tocca un quadratino per colorarlo, oppure trascina il dito in giù per colorarne tanti. Tocca di nuovo per cancellare. Si salva da solo. Per scorrere la pagina usa la colonna degli orari.</p>':''}
+  return `<div class="dvw"><button class="back" data-a="back">‹ Settimana</button>${capo&&locked?'<span class="note" style="margin:0">Settimana confermata: non si modifica</span>':''}</div>
   ${gridHTML(cols,capo&&!locked)}
   ${capo?`<div class="leg2"><span><span class="cell on"></span>previsto</span><span><span class="cell miss"></span>previsto ma non fatto</span><span><span class="cell plus"></span>fatto in più</span></div>`:''}
   ${info?'<div class="chlist">'+info+'</div>':''}
@@ -495,7 +498,7 @@ function paintTo(s){
 }
 const endPaint=e=>{
   if(!paint)return;
-  if(!paint.go&&e&&e.type==='pointerup'){if(paint.lazy){const k=paint.k;paint=null;bigSheet(k);return}paintTo(paint.s0)} /* semplice tocco */
+  if(!paint.go&&e&&e.type==='pointerup'){if(paint.lazy){const k=paint.k;paint=null;if(k.startsWith('d:'))bigSheet(k);else{curDay=k.slice(0,k.indexOf('_'));render();window.scrollTo(0,0)}return}paintTo(paint.s0)} /* semplice tocco */
   paint=null;render();
 };
 document.addEventListener('pointerdown',e=>{
