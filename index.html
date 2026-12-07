@@ -127,6 +127,13 @@ select,input[type=text]{width:100%;min-height:50px;border-radius:10px;border:1px
 .tots .tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
 .tots .tc{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;background:color-mix(in srgb,var(--c) 15%,var(--card))}
 .tots .tc{white-space:nowrap}.tots .tc b{margin-left:auto;font-size:17px;white-space:nowrap}
+.mg .n.bn{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.bh{display:flex;align-items:center;gap:10px;margin-bottom:10px}.bh .dot{width:18px;height:18px}.bh div{flex:1}.bh small{display:block;color:var(--mut);font-size:14px}.bh b{font-size:18px}.bh .btot{font-size:22px}
+.qk{display:grid;grid-template-columns:1fr 1fr;gap:8px}.qk button{padding:10px 6px;border-radius:12px;border:1px solid var(--line);background:var(--cell);color:var(--ink);font-weight:700;font-size:15px}.qk small{display:block;font-weight:500;color:var(--mut);font-size:12px}
+.bg{display:grid;grid-template-columns:30px 1fr 1fr;gap:5px;user-select:none;-webkit-user-select:none;margin:6px 0 10px}
+.bg .bt{font-weight:700;color:var(--mut);text-align:right;line-height:40px;font-size:15px}
+.bg .bc{height:40px;border-radius:9px;display:flex;align-items:center;padding-left:10px;font-size:13px;color:var(--mut)}
+.bg .bc.on{color:#111;font-weight:700}
 </style></head><body>
 <div class="top" id="top" hidden></div>
 <main id="app"><p class="empty">Carico l'app…</p></main>
@@ -238,6 +245,7 @@ function render(){
   else if(slow)warn=`<div class="msg">Connessione lenta: i dati potrebbero non essere aggiornati.</div>`;
   else if(!loaded&&db)warn=`<p class="empty">Carico i turni…</p>`;
   document.documentElement.style.setProperty('--th',top.offsetHeight+'px');
+  if(sheet&&sheet.big&&!paint)setTimeout(drawBig,0);
   app.innerHTML=warn+(curDay?dayView():tab==='sett'?weekView(isCapo(me)?'capo':'view'):tab==='riep'?riepView():tab==='mese'?meseView():mieView());
 }
 
@@ -251,8 +259,8 @@ function weekView(mode){ /* capo: modifica previsto · view: solo vedere · mie:
   const today=ymd(new Date());
   let h=mode==='mie'||mode==='rev'?'':legend();
   if(mode==='capo'&&locked)h+='<div class="msg" style="border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card))">✓ Settimana confermata. Per cambiare qualcosa premi "Modifica settimana" in fondo.</div>';
-  else if(mode==='capo')h+='<p class="hint">Tocca un quadratino per colorarlo, o trascina lungo la riga per colorarne tanti. Tocca di nuovo per cancellare. Si salva da solo. Le zone scure sono gli orari di chiusura.</p>';
-  if(mode==='mie')h+='<p class="hint">La tua riga mostra le ore previste. Se hai lavorato così premi "Confermo". Se no, prima colora o cancella i quadratini della tua riga e poi premi "Confermo".</p>';
+  else if(mode==='capo')h+='<p class="hint">Dal telefono tocca una riga (o il nome) per aprire quel giorno in grande e colorare comodo. Puoi anche trascinare il dito lungo la riga. Si salva da solo. Le zone scure sono gli orari di chiusura.</p>';
+  if(mode==='mie')h+='<p class="hint">La tua riga mostra le ore previste. Se hai lavorato così premi "Confermo". Se no, tocca la tua riga per aprirla in grande, sistema le ore e poi premi "Confermo".</p>';
   if(mode==='capo'&&!locked&&db&&loaded&&!Object.keys(docs).length)h+=`<button class="big sec" data-a="copy">Copia i turni della settimana scorsa</button>`;
   let hrs='<span></span>';for(let i=0;i<N;i+=2)hrs+=`<span class="h">${Math.floor((START+i*30)/60)}</span>`;hrs+='<span class="h" style="grid-column:auto;text-align:right">Tot</span>';
   for(let i=0;i<7;i++){
@@ -268,7 +276,7 @@ function weekView(mode){ /* capo: modifica previsto · view: solo vedere · mie:
       else if(mode==='mie'&&p.id===me){dk='d:'+k;if(!pend[dk])work[dk]=new Set(x?(x.done?x.done:x.plan):[]);on=work[dk];
         const plan=new Set(x?.plan||[]);ex=s=>!on.has(s)&&plan.has(s)?' miss':on.has(s)&&!plan.has(s)?' plus':''}
       else{on=new Set(planOf(d,p.id));if(mode==='mie')dim=' dim'}
-      g+=`<span class="n${dim}">${p.n}</span>`;
+      g+=`<span class="n${dim}${dk?' bn':''}"${dk?` data-a="big" data-v="${esc(dk)}"`:''}>${p.n}${dk?' ✎':''}</span>`;
       for(let s=0;s<N;s++)g+=`<span class="c${on.has(s)?' on':''}${s%2===0?' hr':''}${CL(s)?' cl':''}${ex(s)}${dim}" style="--c:${p.c}"${dk?` data-k="${dk}" data-s="${s}"`:''}></span>`;
       g+=`<span class="tt${dim}"${dk?` id="tot-${dk}"`:''}>${on.size?fh(on.size*30):''}</span>`;
     }
@@ -424,6 +432,32 @@ function pwSheet(id){
   $('#ov').hidden=false;$('#pw').focus();
 }
 function closeSh(){$('#ov').hidden=true;sheet=null}
+/* editor grande per un giorno e una persona (comodo da telefono) */
+const RANGES={m:[0,1,2,3,4,5,6,7,8],p:[15,16,17,18,19,20,21]};
+function bigSheet(k){sheet={big:true,k};drawBig();$('#ov').hidden=false}
+function drawBig(){
+  if(!sheet||!sheet.big)return;
+  const k=sheet.k,mie=k.startsWith('d:'),kk=mie?k.slice(2):k,i=kk.indexOf('_'),day=kk.slice(0,i),who=kk.slice(i+1),p=BY[who],x=rec(kk);
+  if(!work[k])work[k]=new Set(mie?(x?(x.done?x.done:x.plan):[]):(x?.plan||[]));
+  const on=work[k],plan=new Set(x?.plan||[]);
+  const ex=s=>!mie?'':!on.has(s)&&plan.has(s)?' miss':on.has(s)&&!plan.has(s)?' plus':'';
+  let g='<div class="bg">';
+  for(let r=0;r<N/2;r++){g+=`<span class="bt">${Math.floor((START+r*60)/60)}</span>`;
+    for(const s of [r*2,r*2+1])g+=`<span class="cell bc${on.has(s)?' on':''}${CL(s)?' cl':''}${ex(s)}" style="--c:${p.c}" data-k="${esc(k)}" data-s="${s}">${tm(s)}</span>`}
+  g+='</div>';
+  $('#sh').innerHTML=`<div class="bh"><span class="dot" style="--c:${p.c}"></span><div><b>${p.n}</b><small>${dayLbl(day)}</small></div><b class="btot" data-tot="${esc(k)}">${fh(on.size*30)}</b></div>
+  <div class="qk"><button data-a="fill" data-v="m">Mattina<small>8–12:30</small></button><button data-a="fill" data-v="p">Pomeriggio<small>15:30–19</small></button><button data-a="fill" data-v="t">Tutto il giorno</button><button data-a="fill" data-v="x">Cancella</button></div>
+  <p class="hint" style="margin:8px 0">Tocca un quadratino per colorarlo o cancellarlo, oppure trascina il dito per colorarne tanti.${mie?' Poi ricordati di premere "Confermo".':''}</p>
+  ${g}
+  ${mie?`<div class="leg2"><span><span class="cell on" style="--c:${p.c}"></span>lavorato</span><span><span class="cell miss" style="--c:${p.c}"></span>previsto ma non fatto</span><span><span class="cell plus" style="--c:${p.c}"></span>fatto in più</span></div>`:''}
+  <button class="big" data-a="close">Fatto</button>`;
+}
+function fillBig(v){
+  if(!sheet||!sheet.big)return;const k=sheet.k,set=work[k];if(!set)return;
+  const add=v==='m'?RANGES.m:v==='p'?RANGES.p:v==='t'?[...RANGES.m,...RANGES.p]:[];
+  set.clear();for(const s of add)set.add(s);
+  if(db)schedule(k);render();drawBig();
+}
 document.addEventListener('submit',async e=>{
   e.preventDefault();
   if(e.target.id==='fp'){
@@ -450,25 +484,25 @@ async function copyPrev(){
 function setCell(k,s,on){
   const set=work[k];if(!set)return;
   if(on)set.add(s);else set.delete(s);
-  const c=document.querySelector(`[data-k="${CSS.escape(k)}"][data-s="${s}"]`);if(c)c.classList.toggle('on',on);
+  document.querySelectorAll(`[data-k="${CSS.escape(k)}"][data-s="${s}"]`).forEach(c=>c.classList.toggle('on',on));
 }
 function paintTo(s){
   const a=Math.min(paint.last,s),b=Math.max(paint.last,s);
   for(let i=a;i<=b;i++)setCell(paint.k,i,paint.mode);
   paint.last=s;
-  const t=document.getElementById('tot-'+paint.k);if(t)t.textContent=fh(work[paint.k].size*30);
+  const t=document.getElementById('tot-'+paint.k);if(t)t.textContent=fh(work[paint.k].size*30);document.querySelectorAll(`[data-tot="${CSS.escape(paint.k)}"]`).forEach(e=>e.textContent=fh(work[paint.k].size*30));
   if(paint.k!=='c'&&db)schedule(paint.k);
 }
 const endPaint=e=>{
   if(!paint)return;
-  if(!paint.go&&e&&e.type==='pointerup')paintTo(paint.s0); /* semplice tocco */
+  if(!paint.go&&e&&e.type==='pointerup'){if(paint.lazy){const k=paint.k;paint=null;bigSheet(k);return}paintTo(paint.s0)} /* semplice tocco */
   paint=null;render();
 };
 document.addEventListener('pointerdown',e=>{
   const c=e.target.closest('[data-k][data-s]');if(!c)return;
   const s=Number(c.dataset.s),lazy=!!c.closest('.mg')&&e.pointerType!=='mouse'; /* col dito aspetta: forse sta scorrendo la pagina */
   if(!lazy)e.preventDefault();
-  paint={k:c.dataset.k,mode:!c.classList.contains('on'),last:s,s0:s,x:e.clientX,y:e.clientY,go:!lazy};
+  paint={k:c.dataset.k,mode:!c.classList.contains('on'),last:s,s0:s,x:e.clientX,y:e.clientY,go:!lazy,lazy};
   if(!lazy)paintTo(s);
 });
 document.addEventListener('pointermove',e=>{
@@ -490,6 +524,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)cl
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
   const a=b.dataset.a,v=b.dataset.v;
+  if(a==='big'){bigSheet(v);return}
+  if(a==='fill'){fillBig(v);return}
   if(a==='iam'){if(isCapo(v)&&!capoOk){pwSheet(v);return}me=v;tab=null;curDay=null;try{localStorage.setItem('orari-me',v)}catch(_){}render()}
   else if(a==='who'){me=null;curDay=null;capoOk=false;try{localStorage.removeItem('orari-capo');localStorage.removeItem('orari-me')}catch(_){}render()}
   else if(a==='tab'){tab=v;curDay=null;if(v==='mese'&&!unsubM)subMonth();render();scrollTo(0,0)}
