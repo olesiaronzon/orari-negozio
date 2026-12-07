@@ -228,7 +228,7 @@ const CL=s=>(s>=9&&s<=14)||s>=22; /* chiuso: 12:30-15:30 e dopo le 19:00 */
 const PINH={"vittorio": "1273283854036a4d8844008cea1a0b360fbf83f9d344893e24c5a6ac47f8f8db", "marilj": "c2178acce250a50c5b52e87f87e33a91c792e1111248113832aa6be349060492", "francesca": "0c44d3e29c59c3e235c46024d7c417fc65ba82c04404256fc149836e61c26306", "letizia": "cf0f460803c69a5d7b5b9326e24e80bc845f2d5049ee0f7ea39abc2c10f640b6", "eleonora": "451599fee12de264a55bfb9616ae9fc1a55a72fcd4b5ee862b70f6cd6df08392"};
 let okId=null;try{okId=localStorage.getItem('orari-ok')}catch(e){}
 const capoOk=true;
-const APPV='20261207212601'; /* cambia a ogni pubblicazione: serve per aggiornare l'app salvata sulla schermata Home */
+const APPV='20261207212922'; /* cambia a ogni pubblicazione: serve per aggiornare l'app salvata sulla schermata Home */
 async function checkUpd(force){
   try{const t=await (await fetch('./index.html?t='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
     if(m&&m[1]>APPV){let tried=null;try{tried=sessionStorage.getItem('orari-upd')}catch(_){}
@@ -343,6 +343,7 @@ function whoView(){
 }
 const legend=()=>`<div class="legend">${P.map(p=>`<span><span class="dot" style="--c:${p.c}"></span>${p.n}</span>`).join('')}</div>`;
 
+const dayHas=d=>P.some(p=>planOf(d,p.id).length||slots(rec(key(d,p.id))?.done).length);
 const tools=()=>`<div class="tools"><button data-a="cal">📅 Vai a un giorno</button><button data-a="notes" aria-pressed="${showNotes}">📝 Note giornate</button></div>`;
 const dnote=d=>{const n=wnotes[d];return showNotes?`<button class="dnote${n?'':' empty'}" data-a="dnote" data-v="${d}">📝 ${n?esc(n):'Aggiungi una nota per questo giorno'}</button>`:''};
 function weekView(mode){ /* capo: modifica previsto · view: solo vedere · mie: la propria riga modifica le ore fatte */
@@ -389,8 +390,8 @@ function weekView(mode){ /* capo: modifica previsto · view: solo vedere · mie:
       if(x&&x.st!=='prev')act+=`<span class="wait">${x.cap?'· '+(x.capBy&&BY[x.capBy]?'approvato da '+BY[x.capBy].n:'approvato'):'· da approvare da Vittorio o Marilj'}</span>`;
       if(x)act+=`<button class="lnk" data-a="nota" data-v="${esc(d)}">${x.nota?'Nota: '+esc(x.nota):'Aggiungi nota'}</button>`;
       if(act)act=`<div class="act">${act}</div>`}
-    const cz=!!wclosed[d];
-    h+=`<section class="day${d===today?' today':''}${cz?' closed':''}"><div class="dh"><b>${GG[i]}</b><span>${parse(d).getDate()} ${MM[parse(d).getMonth()]}</span>${cz?'<em class="cz">CHIUSO</em>':''}${mode==='capo'&&!showNotes&&wnotes[d]?'<span class="ni" title="C\'è una nota">📝</span>':''}${mode==='mie'||mode==='rev'?'':`${cz&&mode==='capo'&&!locked?'<span style="margin-left:auto"></span>':`<button class="dl" data-a="day" data-v="${d}">Apri giorno</button>`}${mode==='capo'&&!locked?`<button class="dl dlc" data-a="chz" data-v="${d}">${cz?'Riapri':'Chiuso'}</button>`:''}${mode==='capo'&&!locked&&P.some(p=>planOf(d,p.id).length)?`<button class="dl dlx" data-a="ask" data-v="d:${d}">Cancella giorno</button>`:''}`}</div>${mode==='capo'?dnote(d):''}${g}${act}</section>`;
+    const cz=!!wclosed[d],cc=mode==='capo'&&(cz||!dayHas(d));
+    h+=`<section class="day${d===today?' today':''}${cz?' closed':''}"><div class="dh"><b>${GG[i]}</b><span>${parse(d).getDate()} ${MM[parse(d).getMonth()]}</span>${cz?'<em class="cz">CHIUSO</em>':''}${mode==='capo'&&!showNotes&&wnotes[d]?'<span class="ni" title="C\'è una nota">📝</span>':''}${mode==='mie'||mode==='rev'?'':`${cz&&mode==='capo'?'<span style="margin-left:auto"></span>':`<button class="dl" data-a="day" data-v="${d}">Apri giorno</button>`}${cc?`<button class="dl dlc" data-a="chz" data-v="${d}">${cz?'Riapri':'Chiuso'}</button>`:''}${mode==='capo'&&!locked&&P.some(p=>planOf(d,p.id).length)?`<button class="dl dlx" data-a="ask" data-v="d:${d}">Cancella giorno</button>`:''}`}</div>${mode==='capo'?dnote(d):''}${g}${act}</section>`;
   }
   if(mode==='capo'&&db&&(locked||weekHas()))h+=locked?`<button class="big sec" data-a="unlock">Modifica settimana</button>`:`<button class="big" data-a="lock">✓ Conferma settimana</button>${Object.values(docs).some(x=>slots(x.plan).length)?'<button class="big sec dz" data-a="ask" data-v="wk">Cancella tutti i turni della settimana</button>':''}`;
   if(mode==='mie'||mode==='rev')h+=`<div class="leg2"><span><span class="cell on"></span>lavorato</span><span><span class="cell miss"></span>previsto ma non fatto</span><span><span class="cell plus"></span>fatto in più</span><span><span class="cell cl"></span>chiuso</span></div>`;
@@ -427,7 +428,7 @@ function dayView(){
     const done=x&&x.st!=='prev'&&x.done?new Set(x.done):null;
     return {k,who:p.id,on:work[k],cls:s=>!done?'':(!work[k].has(s)&&done.has(s)?'plus':work[k].has(s)&&!done.has(s)?'miss':'')}});
   const info=P.map(p=>{const x=rec(key(d,p.id));if(!x||x.st==='prev')return '';return `<div class="note"><b style="color:var(--ink)">${p.n}:</b> ${x.st==='ok'?'confermato ✓':'fatto '+esc(runs(x.done||[]))}${x.nota?' · '+esc(x.nota):''}</div>`}).join('');
-  return `<div class="dvw"><button class="back" data-a="back">‹ Settimana</button>${wclosed[d]?'<em class="cz">CHIUSO</em>':''}${capo&&locked?'<span class="note lkn">🔒 Settimana confermata</span>':''}${capo&&!locked?`<button class="dl dlc" data-a="chz" data-v="${d}" style="margin-left:auto">${wclosed[d]?'Riapri giorno':'Segna chiuso'}</button>`:''}</div>
+  return `<div class="dvw"><button class="back" data-a="back">‹ Settimana</button>${wclosed[d]?'<em class="cz">CHIUSO</em>':''}${capo&&locked?'<span class="note lkn">🔒 Settimana confermata</span>':''}${capo&&(wclosed[d]||!dayHas(d))?`<button class="dl dlc" data-a="chz" data-v="${d}" style="margin-left:auto">${wclosed[d]?'Riapri giorno':'Segna chiuso'}</button>`:''}</div>
   ${capo?dnote(d):''}
   <div class="${wclosed[d]?'closedg':''}"${capo&&showNotes?' style="--xh:46px"':''}>${gridHTML(cols,capo&&!locked)}</div>
   ${capo?`<div class="leg2"><span><span class="cell on"></span>previsto</span><span><span class="cell miss"></span>previsto ma non fatto</span><span><span class="cell plus"></span>fatto in più</span></div>`:''}
