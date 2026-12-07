@@ -116,7 +116,7 @@ select,input[type=text]{width:100%;min-height:50px;border-radius:10px;border:1px
 .mm .tu{color:var(--ink);font-weight:800}.mm .ap{display:inline-block;background:var(--ok);color:#fff;border-radius:6px;padding:0 7px;font-weight:800}
 .mm tr.off td{color:var(--mut)}.mm .st.ok{color:var(--ok);font-weight:800}.mm .st.mod{color:var(--warn);font-weight:600}.mm tr.wh td{background:var(--bg);font-weight:800;text-align:left;padding-top:14px}.mm tr.ws td{font-weight:800;border-bottom:2px solid var(--ink)}.mm:not(.bm) td:nth-child(n+4),.mm:not(.bm) th:nth-child(n+4){text-align:center}.mm tfoot td{border-top:3px solid var(--ink);font-size:15px}
 @media(max-width:600px){table{font-size:14px}th,td{padding:10px 5px}th{font-size:12px}.apr{min-height:36px;padding:0 10px;font-size:14px}.wt th,.wt td{padding:8px 3px;font-size:13px}.wt td .row{gap:5px}.wt .dot{width:10px;height:10px}.wt .apr{padding:0 7px;font-size:13px}.wt .okb{padding:2px 6px;font-size:13px}.okb{padding:3px 8px}}
-.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:22px;z-index:20;font-weight:600;max-width:90vw}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:22px;z-index:20;font-weight:600;max-width:90vw;text-align:center}
 .toast[hidden]{display:none}
 @media(max-width:420px){.mg{grid-template-columns:52px repeat(24,minmax(0,1fr)) 36px}.mg .tt{font-size:11px}.mg .h{font-size:10px}}
 .mg .c.on.plus.cl,.mg .c.on.plus{background:repeating-linear-gradient(45deg,var(--c) 0 3px,color-mix(in srgb,var(--c) 45%,var(--card)) 3px 6px);filter:none}
@@ -210,7 +210,7 @@ const CL=s=>(s>=9&&s<=14)||s>=22; /* chiuso: 12:30-15:30 e dopo le 19:00 */
 const PINH={"vittorio": "4cbd77d1c28c34e972c789ab510fccdec09e1b7164a25a6765a985b0d291caeb", "marilj": "474e0f9fe9b8a06bed2cb26d31a2fe28137ad81fdc0de378493c61f81f3d2997", "francesca": "0c44d3e29c59c3e235c46024d7c417fc65ba82c04404256fc149836e61c26306", "letizia": "cf0f460803c69a5d7b5b9326e24e80bc845f2d5049ee0f7ea39abc2c10f640b6", "eleonora": "451599fee12de264a55bfb9616ae9fc1a55a72fcd4b5ee862b70f6cd6df08392", "olesia": "1bde4fde4b0f8b7a66029818abe6b588348209be760a1739f88199e88c552259"};
 let okId=null;try{okId=localStorage.getItem('orari-ok')}catch(e){}
 const capoOk=true;
-const APPV='20261207201123'; /* cambia a ogni pubblicazione: serve per aggiornare l'app salvata sulla schermata Home */
+const APPV='20261207201256'; /* cambia a ogni pubblicazione: serve per aggiornare l'app salvata sulla schermata Home */
 async function checkUpd(force){
   try{const t=await (await fetch('./index.html?t='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
     if(m&&m[1]>APPV){let tried=null;try{tried=sessionStorage.getItem('orari-upd')}catch(_){}
@@ -544,7 +544,7 @@ const fhd=m=>fh(m)+'  ('+String(m/60).replace('.',',')+' ore)';
 function exportPdf(){
   if(!mLoaded){toast('Aspetta che il mese sia caricato');return}
   const y0=mon.getFullYear(),m0=mon.getMonth(),tot={},wait={},todo={};
-  const cols=P.filter(p=>Object.values(mdocs).some(x=>x.who===p.id));
+  const cols=P.filter(p=>p.id!=='olesia'&&Object.values(mdocs).some(x=>x.who===p.id)); /* Olesia non va nel PDF */
   if(!cols.length){toast('Nessun turno in questo mese');return}
   for(const id in mdocs){const x=norm(mdocs[id]);if(!BY[x.who]||isCapo(x.who))continue;
     if(x.st==='prev'){if(x.plan.length||x.done?.length)todo[x.who]=(todo[x.who]||0)+1;continue}
@@ -732,7 +732,7 @@ document.addEventListener('click',async e=>{
   else if(a==='back'){curDay=null;render();scrollTo(0,0)}
   else if(a==='close')closeSh();
   else if(a==='copy'){b.disabled=true;b.textContent='Copio…';await copyPrev()}
-  else if(a==='ok'){const x=rec(v);if(!x||!db)return;const done=x.done??x.plan;try{await db.doc('ore/'+v).update({st:same(done,x.plan)?'ok':'mod',done,cap:false,at:Date.now()});toast('Confermato ✓')}catch(_){toast('Non salvato, riprova')}}
+  else if(a==='ok'){const x=rec(v);if(!x||!db)return;if(v.slice(0,10)>ymd(new Date())){toast('Non puoi ancora confermare: questo giorno non è ancora arrivato');return}const done=x.done??x.plan;try{await db.doc('ore/'+v).update({st:same(done,x.plan)?'ok':'mod',done,cap:false,at:Date.now()});toast('Confermato ✓')}catch(_){toast('Non salvato, riprova')}}
   else if(a==='nota')noteSheet(v);
   else if(a==='lock'||a==='unlock'){if(!db)return;b.disabled=true;try{await db.doc('settimane/'+ymd(wk)).set({locked:a==='lock',by:me,at:Date.now()},{merge:true});toast(a==='lock'?'Settimana confermata':'Ora puoi modificare')}catch(_){toast('Non salvato, riprova');b.disabled=false}}
 
