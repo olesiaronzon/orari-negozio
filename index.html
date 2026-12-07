@@ -171,6 +171,16 @@ select,input[type=text]{width:100%;min-height:50px;border-radius:10px;border:1px
 .dnote.empty{color:var(--mut);background:transparent}
 .dh .ni{font-size:13px}
 .pdfb{margin-top:14px}
+.pt td.pc{white-space:nowrap;padding:2px 4px;user-select:none}
+.pt td.pc[draggable]{cursor:grab}
+.pt td.pc button{width:24px;height:24px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--mut);font-size:15px;line-height:1;opacity:.35}
+.pt tr:hover td.pc button{opacity:1}.pt td.pc button:disabled{visibility:hidden}
+.pt .pv{display:inline-block;min-width:52px;text-align:center;font-weight:700;padding:3px 4px;border-radius:6px}
+.pt td.pc:not(.z) .pv{background:color-mix(in srgb,var(--c) 22%,transparent)}
+.pt td.pc.z .pv{color:var(--mut);font-weight:400}
+.pt .pv.ch{color:var(--warn)}
+.pt td.pc.over{outline:2px dashed var(--c);outline-offset:-2px}
+.pt td.pc.dg{opacity:.4}
 </style></head><body>
 <div class="top" id="top" hidden></div>
 <main id="app"><p class="empty">Carico l'app…</p></main>
@@ -210,7 +220,7 @@ const CL=s=>(s>=9&&s<=14)||s>=22; /* chiuso: 12:30-15:30 e dopo le 19:00 */
 const PINH={"vittorio": "1273283854036a4d8844008cea1a0b360fbf83f9d344893e24c5a6ac47f8f8db", "marilj": "c2178acce250a50c5b52e87f87e33a91c792e1111248113832aa6be349060492", "francesca": "0c44d3e29c59c3e235c46024d7c417fc65ba82c04404256fc149836e61c26306", "letizia": "cf0f460803c69a5d7b5b9326e24e80bc845f2d5049ee0f7ea39abc2c10f640b6", "eleonora": "451599fee12de264a55bfb9616ae9fc1a55a72fcd4b5ee862b70f6cd6df08392"};
 let okId=null;try{okId=localStorage.getItem('orari-ok')}catch(e){}
 const capoOk=true;
-const APPV='20261207201720'; /* cambia a ogni pubblicazione: serve per aggiornare l'app salvata sulla schermata Home */
+const APPV='20261207202904'; /* cambia a ogni pubblicazione: serve per aggiornare l'app salvata sulla schermata Home */
 async function checkUpd(force){
   try{const t=await (await fetch('./index.html?t='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
     if(m&&m[1]>APPV){let tried=null;try{tried=sessionStorage.getItem('orari-upd')}catch(_){}
@@ -231,6 +241,7 @@ let tab=null,wk=monday(new Date()),docs={},db=null,unsub=null,loaded=false,slow=
 let work={},pend={},paint=null,sheet=null,locked=false,unsubL=null,wnotes={};
 let showNotes=false;try{showNotes=localStorage.getItem('orari-note')==='1'}catch(e){}
 let mon=new Date(new Date().getFullYear(),new Date().getMonth(),1),mdocs={},unsubM=null,mLoaded=false;
+let pdoc=null,pLoaded=false,unsubP=null; /* Mese x prest: ore spostate, salvate a parte in settimane/prest-AAAA-MM */
 const MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 
 const norm=x=>x?{...x,plan:slots(x.plan),done:x.done==null?null:slots(x.done),cap:x.cap===true}:null;
@@ -261,10 +272,15 @@ function subscribe(){
   },()=>{clearTimeout(t);slow=true;render()});
 }
 
+const prestId=()=>'prest-'+mon.getFullYear()+'-'+pad(mon.getMonth()+1);
+function subPrest(){
+  if(!db)return;if(unsubP)unsubP();pdoc=null;pLoaded=false;
+  unsubP=db.doc('settimane/'+prestId()).onSnapshot(s=>{pdoc=s.exists&&s.data().h?s.data().h:null;pLoaded=true;if(tab==='prest'&&!drag)render()},()=>{pLoaded=true;render()});
+}
 function subMonth(){
-  if(!db)return;if(unsubM)unsubM();mdocs={};mLoaded=false;
+  if(!db)return;if(unsubM)unsubM();mdocs={};mLoaded=false;subPrest();
   const a=ymd(mon),b=ymd(new Date(mon.getFullYear(),mon.getMonth()+1,0));
-  unsubM=db.collection('ore').where('day','>=',a).where('day','<=',b).onSnapshot(s=>{mdocs={};for(const d of s.docs)if(d.exists)mdocs[d.id]=d.data();mLoaded=true;if(tab==='mese'&&!paint)render()},()=>{mLoaded=true;render()});
+  unsubM=db.collection('ore').where('day','>=',a).where('day','<=',b).onSnapshot(s=>{mdocs={};for(const d of s.docs)if(d.exists)mdocs[d.id]=d.data();mLoaded=true;if((tab==='mese'||tab==='prest')&&!paint&&!drag)render()},()=>{mLoaded=true;render()});
 }
 
 /* salvataggio del piano: una scrittura alla volta per persona/giorno */
@@ -300,8 +316,8 @@ function render(){
   const d0=wk,d6=addD(wk,6);
   const rng=(d0.getMonth()===d6.getMonth()?`${d0.getDate()}–${d6.getDate()} ${MM[d6.getMonth()]}`:`${d0.getDate()} ${MM[d0.getMonth()]} – ${d6.getDate()} ${MM[d6.getMonth()]}`)+' '+d6.getFullYear();
   top.innerHTML=`<div class="row"><span class="me"><span class="dot" style="--c:${p.c}"></span>Ciao ${p.n}</span><button class="sw" data-a="upd" title="Aggiorna l'app" style="text-decoration:none;font-size:18px">⟳</button><button class="sw" data-a="who" style="margin-left:6px">Non sei tu?</button></div>
-  ${tab==='mese'&&!curDay?`<div class="wk"><button data-a="mo" data-v="-1" aria-label="Mese prima">‹</button><b>${MESI[mon.getMonth()]} ${mon.getFullYear()}</b><button data-a="mo" data-v="1" aria-label="Mese dopo">›</button></div>`:`<div class="wk"><button data-a="wk" data-v="-1" aria-label="${curDay?'Giorno prima':'Settimana prima'}">‹</button>${(t=>`<b${t.length>22?' class="lg"':''}>${t}</b>`)(curDay?dayLbl(curDay):'Settimana '+rng)}<button data-a="wk" data-v="1" aria-label="${curDay?'Giorno dopo':'Settimana dopo'}">›</button></div>`}`;
-  const T=isCapo(me)?[['sett','Turni'],['riep','Settimana'],['mese','Mese']]:[['sett','Turni'],['mie','Le mie ore'],['mese','Mese']];
+  ${(tab==='mese'||tab==='prest')&&!curDay?`<div class="wk"><button data-a="mo" data-v="-1" aria-label="Mese prima">‹</button><b>${MESI[mon.getMonth()]} ${mon.getFullYear()}</b><button data-a="mo" data-v="1" aria-label="Mese dopo">›</button></div>`:`<div class="wk"><button data-a="wk" data-v="-1" aria-label="${curDay?'Giorno prima':'Settimana prima'}">‹</button>${(t=>`<b${t.length>22?' class="lg"':''}>${t}</b>`)(curDay?dayLbl(curDay):'Settimana '+rng)}<button data-a="wk" data-v="1" aria-label="${curDay?'Giorno dopo':'Settimana dopo'}">›</button></div>`}`;
+  const T=isCapo(me)?[['sett','Turni'],['riep','Settimana'],['mese','Mese'],['prest','Mese x prest']]:[['sett','Turni'],['mie','Le mie ore'],['mese','Mese']];
   tabs.innerHTML=T.map(([k,l])=>`<button data-a="tab" data-v="${k}"${tab===k&&!curDay?' aria-current="page"':''}>${l}</button>`).join('');
   let warn='';
   if(noDb)warn=`<div class="msg">I dati condivisi non sono raggiungibili. Controlla la connessione internet e riapri l'app.</div>`;
@@ -310,7 +326,7 @@ function render(){
   document.documentElement.style.setProperty('--th',top.offsetHeight+'px');
   if(sheet&&sheet.big&&!paint)setTimeout(drawBig,0);
   setTimeout(()=>document.querySelectorAll('.mgw').forEach(w=>{if(SX[w.dataset.d])w.scrollLeft=SX[w.dataset.d]}),0);
-  app.innerHTML=warn+(curDay?dayView():tab==='sett'?weekView(isCapo(me)?'capo':'view'):tab==='riep'?riepView():tab==='mese'?meseView():mieView());
+  app.innerHTML=warn+(curDay?dayView():tab==='sett'?weekView(isCapo(me)?'capo':'view'):tab==='riep'?riepView():tab==='mese'?meseView():tab==='prest'&&isCapo(me)?prestView():mieView());
 }
 
 function whoView(){
@@ -513,6 +529,48 @@ function pwSheet(id){
   $('#ov').hidden=false;$('#pw').focus();
 }
 
+/* Mese x prest: le ore approvate del mese, spostabili tra i giorni. Le ore vere non cambiano. */
+let drag=null;
+function realMap(){const m={};for(const id in mdocs){const x=norm(mdocs[id]);if(!P.some(p=>p.id===x.who)||x.st==='prev'||!x.cap)continue;const mm=workedMin(x);if(!mm)continue;(m[x.who]=m[x.who]||{})[x.day]=mm}return m}
+const prestMap=()=>pdoc||realMap();
+const sumO=o=>Object.values(o||{}).reduce((a,v)=>a+v,0);
+function savePrest(m){pdoc=m;render();if(db)db.doc('settimane/'+prestId()).set({h:m,by:me,at:Date.now()}).catch(()=>toast('Non salvato, riprova'))}
+function prestMove(who,from,to,min){ /* min null = tutte le ore */
+  const m=JSON.parse(JSON.stringify(prestMap()));const r=m[who]=m[who]||{};
+  if(from){const v=min==null?(r[from]||0):Math.min(min,r[from]||0);if(!v)return;r[from]-=v;if(!r[from])delete r[from];r[to]=(r[to]||0)+v}
+  else{r[to]=Math.max(0,(r[to]||0)+min);if(!r[to])delete r[to]}
+  savePrest(m);
+}
+function prestView(){
+  const y=mon.getFullYear(),mo=mon.getMonth(),real=realMap(),pm=prestMap();
+  let h='<h1>Mese x prest</h1>';
+  if(!mLoaded||!pLoaded&&db)return h+'<p class="empty">Carico il mese…</p>';
+  const cols=P.filter(p=>sumO(real[p.id])||sumO(pm[p.id]));
+  if(!cols.length)return h+'<p class="empty">Nessuna ora approvata in questo mese.</p>';
+  h+=`<p class="hint">Qui puoi spostare le ore tra i giorni. Trascina un numero sopra un altro giorno della stessa persona per unire le ore, oppure usa − e + (mezz'ora alla volta). Le ore vere delle ragazze non cambiano. ${pdoc?'':'Per ora qui ci sono le ore approvate del mese.'}</p>`;
+  h+=`<div class="tots"><div class="tl">Totale ore del mese</div><div class="tg">${cols.map(p=>{const a=sumO(pm[p.id]),b=sumO(real[p.id]),d=a-b;return `<div class="tc" style="--c:${p.c}"><span class="dot" style="--c:${p.c};display:inline-block"></span> ${p.n}${d?`<span class="st mod" style="font-size:12px">${fd(d)} rispetto alle vere</span>`:''}<b>${fh(a)}</b></div>`}).join('')}</div></div>`;
+  let body='',d=new Date(y,mo,1);
+  while(d.getMonth()===mo){
+    const ws=monday(d),we=addD(ws,6),wt={};let r='';
+    for(let i=0;i<7;i++){const dd=addD(ws,i);if(dd.getMonth()!==mo)continue;const ds=ymd(dd);
+      const cells=cols.map(p=>{const v=pm[p.id]?.[ds]||0;wt[p.id]=(wt[p.id]||0)+v;const rv=real[p.id]?.[ds]||0;
+        return `<td class="pc${v?'':' z'}" data-pw="${p.id}" data-pd="${ds}"${v?' draggable="true"':''} style="--c:${p.c}"><button data-a="pm" data-v="${p.id}|${ds}|-30" aria-label="meno mezz'ora"${v?'':' disabled'}>−</button><span class="pv${v!==rv?' ch':''}" title="${rv?'Ore vere: '+fh(rv):'Nessuna ora vera'}">${v?fh(v):'·'}</span><button data-a="pm" data-v="${p.id}|${ds}|30" aria-label="più mezz'ora">+</button></td>`}).join('');
+      r+=`<tr><td>${GG[i].slice(0,3)} ${dd.getDate()}</td>${cells}</tr>`}
+    body+=`<tbody><tr class="wh"><td colspan="${cols.length+1}">Settimana ${ws.getDate()} ${MM[ws.getMonth()]} – ${we.getDate()} ${MM[we.getMonth()]}</td></tr>${r}<tr class="ws"><td>Totale</td>${cols.map(p=>`<td>${fh(wt[p.id]||0)}</td>`).join('')}</tr></tbody>`;
+    d=addD(ws,7);
+  }
+  h+=`<div><table class="mt wt mm bm pt"><thead><tr><th>Giorno</th>${cols.map(p=>`<th><span class="dot" style="--c:${p.c};display:inline-block"></span><br>${p.n}</th>`).join('')}</tr></thead>${body}<tfoot><tr><td>Mese</td>${cols.map(p=>`<td>${fh(sumO(pm[p.id]))}</td>`).join('')}</tr></tfoot></table></div>`;
+  const nap=Object.values(mdocs).map(norm).filter(x=>P.some(p=>p.id===x.who)&&(x.plan.length||x.done?.length)&&(x.st==='prev'||!x.cap)).length;
+  if(nap)h+=`<div class="msg">Attenzione: ${nap} ${nap>1?'giorni':'giorno'} di ore non ancora confermate o approvate. Qui entrano solo le ore approvate.</div>`;
+  h+=`<p class="note">I numeri in arancione sono diversi dalle ore vere di quel giorno (passa sopra col mouse per vederle).</p>`;
+  h+=`<button class="big pdfb" data-a="ppdf">Esporta PDF (Mese x prest)</button>${pdoc?'<button class="big sec" data-a="preset">Riparti dalle ore vere</button>':''}`;
+  return h;
+}
+document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('td.pc[draggable]');if(!c)return;drag={w:c.dataset.pw,d:c.dataset.pd};e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',drag.w+'|'+drag.d)}catch(_){}c.classList.add('dg')});
+document.addEventListener('dragover',e=>{if(!drag)return;const c=e.target.closest&&e.target.closest('td.pc');document.querySelectorAll('td.pc.over').forEach(x=>x!==c&&x.classList.remove('over'));if(c&&c.dataset.pw===drag.w&&c.dataset.pd!==drag.d){e.preventDefault();c.classList.add('over')}});
+document.addEventListener('drop',e=>{if(!drag)return;const c=e.target.closest&&e.target.closest('td.pc');e.preventDefault();const g=drag;drag=null;if(c&&c.dataset.pw===g.w&&c.dataset.pd!==g.d){prestMove(g.w,g.d,c.dataset.pd,null);toast('Ore spostate')}else render()});
+document.addEventListener('dragend',()=>{if(drag){drag=null;render()}});
+
 /* PDF del mese, fatto qui senza librerie esterne */
 function pdfMake(){
   const W=595,H=842,pages=[];let cur=null;
@@ -541,14 +599,15 @@ function pdfMake(){
   return api;
 }
 const fhd=m=>fh(m)+'  ('+String(m/60).replace('.',',')+' ore)';
-function exportPdf(){
+function exportPdf(pm){ /* pm: ore spostate di "Mese x prest" */
   if(!mLoaded){toast('Aspetta che il mese sia caricato');return}
   const y0=mon.getFullYear(),m0=mon.getMonth(),tot={},wait={},todo={};
-  const cols=P.filter(p=>Object.values(mdocs).some(x=>x.who===p.id));
+  const cols=pm?P.filter(p=>Object.values(pm[p.id]||{}).some(v=>v>0)):P.filter(p=>Object.values(mdocs).some(x=>x.who===p.id));
   if(!cols.length){toast('Nessun turno in questo mese');return}
   for(const id in mdocs){const x=norm(mdocs[id]);if(!BY[x.who]||isCapo(x.who))continue;
     if(x.st==='prev'){if(x.plan.length||x.done?.length)todo[x.who]=(todo[x.who]||0)+1;continue}
     const mm=workedMin(x);if(!mm)continue;if(x.cap)tot[x.who]=(tot[x.who]||0)+mm;else wait[x.who]=(wait[x.who]||0)+mm}
+  if(pm){for(const k in tot)delete tot[k];for(const k in wait)delete wait[k];for(const k in todo)delete todo[k];for(const p of cols)tot[p.id]=Object.values(pm[p.id]||{}).reduce((a,v)=>a+v,0)}
   const pdf=pdfMake(),L=40,R=pdf.W-40,GRAY='#666666';let y=0;
   const title=`Ore lavorate – ${MESI[m0]} ${y0}`,now=new Date();
   const head=()=>{pdf.page();y=46;pdf.text(L,y,title,18,true);y+=16;pdf.text(L,y,`Creato il ${now.getDate()}/${now.getMonth()+1}/${now.getFullYear()}`,8.5,false,GRAY);y+=18};
@@ -571,7 +630,7 @@ function exportPdf(){
     need(RH*2);pdf.rect(L,y,R-L,RH,'#e6e6e6');pdf.text(L+5,y+10.5,`Settimana ${ws.getDate()} ${MM[ws.getMonth()]} – ${we.getDate()} ${MM[we.getMonth()]}`,8.5,true,'#333333');y+=RH;
     for(let i=0;i<7;i++){const dd=addD(ws,i);if(dd.getMonth()!==m0)continue;const ds=ymd(dd);
       need(RH);pdf.text(L+5,y+10.5,`${GG[i].slice(0,3)} ${dd.getDate()}`,9.5,false,i>4?GRAY:'#000000');
-      cols.forEach((p,j)=>{const x=norm(mdocs[key(ds,p.id)]);if(!x||!(x.plan.length||x.done?.length))return;
+      cols.forEach((p,j)=>{if(pm){const mm=pm[p.id]?.[ds]||0;if(mm){wt[p.id]=(wt[p.id]||0)+mm;pdf.text(xs[j]+5,y+10.5,fh(mm),9.5)}return}const x=norm(mdocs[key(ds,p.id)]);if(!x||!(x.plan.length||x.done?.length))return;
         if(x.st==='prev'){pdf.text(xs[j]+5,y+10.5,'da confermare',8.5,false,'#b45309');return}
         const mm=workedMin(x);if(x.cap){wt[p.id]=(wt[p.id]||0)+mm;pdf.text(xs[j]+5,y+10.5,fh(mm),9.5)}else pdf.text(xs[j]+5,y+10.5,fh(mm)+' (da approvare)',8.5,false,GRAY)});
       y+=RH;pdf.line(L,y,R,y,'#dddddd')}
@@ -580,7 +639,7 @@ function exportPdf(){
   }
   need(RH+6);pdf.rect(L,y,R-L,RH+4,'#2f2f2f');pdf.text(L+5,y+12.5,'Totale mese',10,true,'#ffffff');cols.forEach((p,j)=>pdf.text(xs[j]+5,y+12.5,fh(tot[p.id]||0),10,true,'#ffffff'));
   const blob=new Blob([pdf.bytes()],{type:'application/pdf'}),url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download=`ore-${MESI[m0].toLowerCase()}-${y0}.pdf`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  a.href=url;a.download=`ore-${pm?'prest-':''}${MESI[m0].toLowerCase()}-${y0}.pdf`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
   toast('PDF creato');
 }
 function calSheet(){
@@ -713,13 +772,17 @@ document.addEventListener('click',async e=>{
   if(a==='dnote'){dnoteSheet(v);return}
   if(a==='dnx'){saveDnote(sheet.dn,'');return}
   if(a==='pdf'){exportPdf();return}
+  if(a==='ppdf'){exportPdf(prestMap());return}
+  if(a==='pm'){const[w,d,n]=v.split('|');prestMove(w,null,d,Number(n));return}
+  if(a==='preset'){sheet={preset:true};$('#sh').innerHTML=`<h2>Ripartire dalle ore vere?</h2><p class="note" style="margin:0 0 12px">Gli spostamenti fatti in "Mese x prest" per ${MESI[mon.getMonth()]} si perdono e tornano le ore approvate giorno per giorno.</p><button class="big dzf" data-a="preset2">Sì, riparti</button><button class="big sec" data-a="close">Annulla</button>`;$('#ov').hidden=false;return}
+  if(a==='preset2'){closeSh();pdoc=null;render();if(db)db.doc('settimane/'+prestId()).delete().catch(()=>toast('Non riuscito, riprova'));return}
   if(a==='clr'){doClear(v);return}
   if(a==='upd'){toast('Controllo aggiornamenti…');checkUpd(true);return}
   if(a==='big'){bigSheet(v);return}
   if(a==='fill'){fillBig(v);return}
   if(a==='iam'){if(PIN_ON&&okId!==v){pwSheet(v);return}me=v;tab=null;curDay=null;try{localStorage.setItem('orari-me',v)}catch(_){}render()}
   else if(a==='who'){me=null;curDay=null;okId=PIN_ON?null:'*';try{localStorage.removeItem('orari-ok');localStorage.removeItem('orari-me');localStorage.removeItem('orari-capo')}catch(_){}render()}
-  else if(a==='tab'){tab=v;curDay=null;if(v==='mese'&&!unsubM)subMonth();render();scrollTo(0,0)}
+  else if(a==='tab'){tab=v;curDay=null;if((v==='mese'||v==='prest')&&!unsubM)subMonth();render();scrollTo(0,0)}
   else if(a==='mo'){mon=new Date(mon.getFullYear(),mon.getMonth()+Number(v),1);subMonth();render()}
   else if(a==='apr1'){if(!db)return;b.disabled=true;try{await db.doc('ore/'+v).update({cap:true,capBy:me,capAt:Date.now()});toast('Approvato ✓')}catch(_){toast('Non salvato, riprova');b.disabled=false}}
   else if(a==='appr'){if(!db)return;b.disabled=true;const ks=Object.keys(docs).filter(k=>(v==='*'||docs[k].who===v)).filter(k=>{const x=rec(k);return x.st!=='prev'&&!x.cap});
