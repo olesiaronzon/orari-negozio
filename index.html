@@ -146,6 +146,13 @@ select,input[type=text]{width:100%;min-height:50px;border-radius:10px;border:1px
 .sh.full .qk{grid-template-columns:repeat(4,1fr);gap:6px;flex:none}.sh.full .qk button{padding:7px 2px;font-size:13px}
 .sh.full .bhint{flex:none;margin:6px 0;font-size:12px;color:var(--mut)}
 .sh.full .big{flex:none;margin-top:0}
+@media(max-width:699px){
+.mgw{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}.mgw::-webkit-scrollbar{display:none}
+.mgw .mg{grid-template-columns:66px repeat(24,24px) 44px;width:max-content;gap:2px}
+.mgw .mg .c{height:24px;border-radius:3px}.mgw .mg .n{position:sticky;left:0;z-index:2;background:var(--card);line-height:24px;font-size:13px}
+.mgw .mg .h{font-size:12px}.mgw .mg .tt{font-size:13px}
+.mgw .mg>span:first-child{position:sticky;left:0;background:var(--card);z-index:2}
+}
 </style></head><body>
 <div class="top" id="top" hidden></div>
 <main id="app"><p class="empty">Carico l'app…</p></main>
@@ -246,6 +253,8 @@ async function flush(k){
   if(p.again){p.again=false;flush(k)}else{delete pend[k]}
 }
 
+let SX=0,syncing=false;
+document.addEventListener('scroll',e=>{const w=e.target;if(!w.classList||!w.classList.contains('mgw')||syncing)return;SX=w.scrollLeft;syncing=true;document.querySelectorAll('.mgw').forEach(o=>{if(o!==w)o.scrollLeft=SX});requestAnimationFrame(()=>syncing=false)},true);
 function render(){
   const app=$('#app'),top=$('#top'),tabs=$('#tabs');
   if(!me){top.hidden=true;tabs.hidden=true;app.innerHTML=whoView();return}
@@ -263,6 +272,7 @@ function render(){
   else if(!loaded&&db)warn=`<p class="empty">Carico i turni…</p>`;
   document.documentElement.style.setProperty('--th',top.offsetHeight+'px');
   if(sheet&&sheet.big&&!paint)setTimeout(drawBig,0);
+  setTimeout(()=>document.querySelectorAll('.mgw').forEach(w=>w.scrollLeft=SX),0);
   app.innerHTML=warn+(curDay?dayView():tab==='sett'?weekView(isCapo(me)?'capo':'view'):tab==='riep'?riepView():tab==='mese'?meseView():mieView());
 }
 
@@ -283,7 +293,7 @@ function weekView(mode){ /* capo: modifica previsto · view: solo vedere · mie:
   for(let i=0;i<7;i++){
     const d=ymd(addD(wk,i));
     const edit=(mode==='capo'&&!locked)||mode==='mie';
-    let g=`<div class="mg ed"${mode==='mie'?` data-a="big" data-v="${esc('d:'+key(d,me))}" style="cursor:pointer"`:''}>${hrs}`;
+    let g=`<div class="mgw"><div class="mg ed"${mode==='mie'?` data-a="big" data-v="${esc('d:'+key(d,me))}" style="cursor:pointer"`:''}>${hrs}`;
     for(const p of P){
       const k=key(d,p.id),x=rec(k);let on,dk=null,ex=()=>'',dim='';
       if(mode==='capo'){if(!pend[k])work[k]=new Set(x?.plan||[]);on=work[k];dk=locked?null:k;
@@ -297,7 +307,7 @@ function weekView(mode){ /* capo: modifica previsto · view: solo vedere · mie:
       for(let s=0;s<N;s++)g+=`<span class="c${on.has(s)?' on':''}${s%2===0?' hr':''}${CL(s)?' cl':''}${ex(s)}${dim}" style="--c:${p.c}"${dk?` data-k="${dk}" data-s="${s}"`:''}></span>`;
       g+=`<span class="tt${dim}"${dk?` id="tot-${dk}"`:''}>${on.size?fh(on.size*30):''}</span>`;
     }
-    g+='</div>';
+    g+='</div></div>';
     let act='';
     if(mode==='rev'){
       const it=P.map(p=>{const x=rec(key(d,p.id));if(!x||!(x.plan.length||x.done?.length))return '';
@@ -526,7 +536,7 @@ document.addEventListener('pointermove',e=>{
   if(!paint.go){
     const dx=Math.abs(e.clientX-paint.x),dy=Math.abs(e.clientY-paint.y);
     if(dx<6&&dy<6)return;
-    if(dy>dx){paint=null;return} /* sta scorrendo la pagina */
+    paint=null;return; /* col dito nella settimana: muoversi = scorrere, non colorare */
     paint.go=true;paintTo(paint.s0);
   }
   const c=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-k][data-s]');
