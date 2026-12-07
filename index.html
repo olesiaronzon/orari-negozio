@@ -111,7 +111,7 @@ select,input[type=text]{width:100%;min-height:50px;border-radius:10px;border:1px
 .wait{color:var(--mut);font-size:14px}
 .mt td:not(:first-child),.mt th:not(:first-child){text-align:right}
 .mt tfoot td{font-weight:800;border-bottom:0}
-.mm thead th{position:sticky;top:var(--th,116px);z-index:3;background:var(--ink);color:var(--bg);font-weight:800}
+.mm thead th{position:sticky;top:var(--th,116px);z-index:3;background:#3a3a3a;color:var(--ink);font-weight:800}
 .mm .tu{color:var(--ink);font-weight:800}.mm .ap{display:inline-block;background:var(--ok);color:#fff;border-radius:6px;padding:0 7px;font-weight:800}
 .mm tr.off td{color:var(--mut)}.mm .st.ok{color:var(--ok);font-weight:800}.mm .st.mod{color:var(--warn);font-weight:600}.mm tr.wh td{background:var(--bg);font-weight:800;text-align:left;padding-top:14px}.mm tr.ws td{font-weight:800;border-bottom:2px solid var(--ink)}.mm:not(.bm) td:nth-child(n+4),.mm:not(.bm) th:nth-child(n+4){text-align:center}.mm tfoot td{border-top:3px solid var(--ink);font-size:15px}
 @media(max-width:600px){table{font-size:14px}th,td{padding:10px 5px}th{font-size:12px}.apr{min-height:36px;padding:0 10px;font-size:14px}.wt th,.wt td{padding:8px 3px;font-size:13px}.wt td .row{gap:5px}.wt .dot{width:10px;height:10px}.wt .apr{padding:0 7px;font-size:13px}.wt .okb{padding:2px 6px;font-size:13px}.okb{padding:3px 8px}}
@@ -124,9 +124,9 @@ select,input[type=text]{width:100%;min-height:50px;border-radius:10px;border:1px
 .cell.miss.cl,.cell.miss{background:color-mix(in srgb,var(--c) 30%,var(--cell));outline:2px dashed var(--c);outline-offset:-3px;filter:none}
 .tots{background:var(--card);border:1px solid var(--line,#ddd);border-radius:12px;padding:10px 12px;margin:0 0 12px}
 .tots .tl{font-size:13px;opacity:.7;margin-bottom:6px}
-.tots .tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+.tots .tg{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:6px}
 .tots .tc{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;background:color-mix(in srgb,var(--c) 15%,var(--card))}
-.tots .tc{white-space:nowrap}.tots .tc b{margin-left:auto;font-size:17px;white-space:nowrap}
+.tots .tc{white-space:nowrap;min-width:0;overflow:hidden}.tots .tc b{flex:none}.tots .tc b{margin-left:auto;font-size:17px;white-space:nowrap}
 .mg .n.bn{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .bh{display:flex;align-items:center;gap:10px;margin-bottom:10px}.bh .dot{width:18px;height:18px}.bh div{flex:1}.bh small{display:block;color:var(--mut);font-size:14px}.bh b{font-size:18px}.bh .btot{font-size:22px}
 .qk{display:grid;grid-template-columns:1fr 1fr;gap:8px}.qk button{padding:10px 6px;border-radius:12px;border:1px solid var(--line);background:var(--cell);color:var(--ink);font-weight:700;font-size:15px}.qk small{display:block;font-weight:500;color:var(--mut);font-size:12px}
@@ -374,7 +374,7 @@ function meseView(){
   if(!mLoaded&&db)h+='<p class="empty">Carico il mese…</p>';
   else if(capo){const miss=ppl.filter(p=>wait[p.id]||todo[p.id]);
     const tp=ppl.filter(p=>Object.values(mdocs).some(x=>x.who===p.id));
-    if(tp.length)h+=`<div class="tots"><div class="tl">Totale ore del mese</div><div class="tg">${tp.map(p=>`<div class="tc" style="--c:${p.c}"><span class="dot" style="--c:${p.c};display:inline-block"></span> ${p.n}<b>${String(Math.round((tot[p.id]||0)/30)/2).replace('.',',')}h</b></div>`).join('')}</div></div>`;
+    if(tp.length)h+=`<div class="tots"><div class="tl">Totale ore del mese</div><div class="tg">${tp.map(p=>`<div class="tc" style="--c:${p.c}"><span class="dot" style="--c:${p.c};display:inline-block"></span> ${p.n}<b>${fh(tot[p.id]||0)}</b></div>`).join('')}</div></div>`;
     const ap=ppl.filter(p=>wait[p.id]),cf=ppl.filter(p=>todo[p.id]);
     h+=miss.length?`<div class="msg">${ap.length?`<b>Da approvare (tu):</b>${ap.map(p=>`<div>${p.n}: ${fh(wait[p.id])}</div>`).join('')}`:''}${cf.length?`<b style="display:block;${ap.length?'margin-top:8px':''}">Da confermare (ragazze):</b>${cf.map(p=>`<div>${p.n}: ${todo[p.id]} ${todo[p.id]>1?'giorni':'giorno'}</div>`).join('')}`:''}</div>`:(days.length?'<div class="msg" style="border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card))">✓ Tutto confermato e approvato.</div>':'');}
   {
