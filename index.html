@@ -181,12 +181,15 @@ const runs=a=>{const r=[];for(const i of a){const l=r[r.length-1];if(l&&l[1]===i
 const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
 const isCapo=id=>CAPI.some(c=>c.id===id);
 const CL=s=>(s>=9&&s<=14)||s>=22; /* chiuso: 12:30-15:30 e dopo le 19:00 */
-const PW='turnisvine'; /* password semplice per i capi: tiene fuori le dipendenti, non e' una vera protezione */
-let capoOk=false;try{capoOk=localStorage.getItem('orari-capo')==='1'}catch(e){}
+/* PIN di 4 cifre per persona (solo impronte): tiene fuori i curiosi, non e' una vera protezione */
+const PINH={"vittorio": "4cbd77d1c28c34e972c789ab510fccdec09e1b7164a25a6765a985b0d291caeb", "marilj": "474e0f9fe9b8a06bed2cb26d31a2fe28137ad81fdc0de378493c61f81f3d2997", "francesca": "0c44d3e29c59c3e235c46024d7c417fc65ba82c04404256fc149836e61c26306", "letizia": "cf0f460803c69a5d7b5b9326e24e80bc845f2d5049ee0f7ea39abc2c10f640b6", "eleonora": "451599fee12de264a55bfb9616ae9fc1a55a72fcd4b5ee862b70f6cd6df08392", "olesia": "1bde4fde4b0f8b7a66029818abe6b588348209be760a1739f88199e88c552259"};
+let okId=null;try{okId=localStorage.getItem('orari-ok')}catch(e){}
+const capoOk=true;
+async function pinOk(id,pin){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('orari:'+id+':'+pin));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')===PINH[id]}
 const key=(day,who)=>day+'_'+who;
 
 let me=null;try{me=localStorage.getItem('orari-me')}catch(e){}
-if(!BY[me]||(isCapo(me)&&!capoOk))me=null;
+if(!BY[me]||okId!==me)me=null;
 let tab=null,wk=monday(new Date()),docs={},db=null,unsub=null,loaded=false,slow=false,noDb=false,curDay=null,tTimer=null;
 let work={},pend={},paint=null,sheet=null,locked=false,unsubL=null;
 let mon=new Date(new Date().getFullYear(),new Date().getMonth(),1),mdocs={},unsubM=null,mLoaded=false;
@@ -262,7 +265,7 @@ function render(){
 }
 
 function whoView(){
-  return `<div class="who"><h1>Chi sei?</h1><p class="empty">Scegli il tuo nome. Il telefono se lo ricorda.</p>
+  return `<div class="who"><h1>Chi sei?</h1><p class="empty">Scegli il tuo nome e scrivi il tuo PIN. Il telefono se lo ricorda.</p>
   <div class="ppl" style="margin-top:14px">${[...P,...CAPI].map(p=>`<button style="--c:${p.c}" data-a="iam" data-v="${p.id}">${p.n}</button>`).join('')}</div></div>`;
 }
 const legend=()=>`<div class="legend">${P.map(p=>`<span><span class="dot" style="--c:${p.c}"></span>${p.n}</span>`).join('')}</div>`;
@@ -437,7 +440,7 @@ function noteSheet(day){
 }
 function pwSheet(id){
   sheet={capo:id};
-  $('#sh').innerHTML=`<h2>Ciao ${BY[id].n}</h2><form id="fp"><div class="lbl">Password</div><input type="text" id="pw" autocomplete="off" autocapitalize="off" spellcheck="false">
+  $('#sh').innerHTML=`<h2>Ciao ${BY[id].n}</h2><form id="fp"><div class="lbl">Il tuo PIN (4 cifre)</div><input type="password" id="pw" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" style="font-size:28px;letter-spacing:12px;text-align:center">
   <button class="big" type="submit">Entra</button></form><button class="big sec" data-a="close">Annulla</button>`;
   $('#ov').hidden=false;$('#pw').focus();
 }
@@ -467,11 +470,12 @@ function fillBig(v){
   set.clear();for(const s of add)set.add(s);
   if(db)schedule(k);render();drawBig();
 }
+document.addEventListener('input',e=>{if(e.target.id==='pw'&&e.target.value.length===4)$('#fp').requestSubmit()});
 document.addEventListener('submit',async e=>{
   e.preventDefault();
   if(e.target.id==='fp'){
-    if($('#pw').value.trim().toLowerCase()===PW){capoOk=true;try{localStorage.setItem('orari-capo','1');localStorage.setItem('orari-me',sheet.capo)}catch(_){}me=sheet.capo;tab=null;curDay=null;closeSh();render()}
-    else toast('Password sbagliata');
+    const id=sheet.capo;if(await pinOk(id,$('#pw').value.trim())){okId=id;try{localStorage.setItem('orari-ok',id);localStorage.setItem('orari-me',id)}catch(_){}me=id;tab=null;curDay=null;closeSh();render()}
+    else{toast('PIN sbagliato');$('#pw').value=''}
   }else if(e.target.id==='fn'&&sheet&&db){
     const day=sheet.day,k=key(day,me),x=rec(k),nota=$('#nt').value.trim().slice(0,200);
     try{if(x)await db.doc('ore/'+k).update({nota});else toast('Prima colora le ore di quel giorno');closeSh()}catch(_){toast('Non salvato, riprova')}
@@ -535,8 +539,8 @@ document.addEventListener('click',async e=>{
   const a=b.dataset.a,v=b.dataset.v;
   if(a==='big'){bigSheet(v);return}
   if(a==='fill'){fillBig(v);return}
-  if(a==='iam'){if(isCapo(v)&&!capoOk){pwSheet(v);return}me=v;tab=null;curDay=null;try{localStorage.setItem('orari-me',v)}catch(_){}render()}
-  else if(a==='who'){me=null;curDay=null;capoOk=false;try{localStorage.removeItem('orari-capo');localStorage.removeItem('orari-me')}catch(_){}render()}
+  if(a==='iam'){if(okId!==v){pwSheet(v);return}me=v;tab=null;curDay=null;try{localStorage.setItem('orari-me',v)}catch(_){}render()}
+  else if(a==='who'){me=null;curDay=null;okId=null;try{localStorage.removeItem('orari-ok');localStorage.removeItem('orari-me');localStorage.removeItem('orari-capo')}catch(_){}render()}
   else if(a==='tab'){tab=v;curDay=null;if(v==='mese'&&!unsubM)subMonth();render();scrollTo(0,0)}
   else if(a==='mo'){mon=new Date(mon.getFullYear(),mon.getMonth()+Number(v),1);subMonth();render()}
   else if(a==='apr1'){if(!db)return;b.disabled=true;try{await db.doc('ore/'+v).update({cap:true,capBy:me,capAt:Date.now()});toast('Approvato ✓')}catch(_){toast('Non salvato, riprova');b.disabled=false}}
