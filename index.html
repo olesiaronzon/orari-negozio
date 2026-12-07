@@ -272,7 +272,7 @@ function weekView(mode){ /* capo: modifica previsto · view: solo vedere · mie:
   let h=mode==='mie'||mode==='rev'?'':legend();
   if(mode==='capo'&&locked)h+='<div class="msg" style="border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card))">✓ Settimana confermata. Per cambiare qualcosa premi "Modifica settimana" in fondo.</div>';
   else if(mode==='capo')h+='<p class="hint">Dal telefono tocca un giorno (o "Apri giorno") per aprirlo in grande e colorare comodo. Si salva da solo. Le zone scure sono gli orari di chiusura.</p>';
-  if(mode==='mie')h+='<p class="hint">La tua riga mostra le ore previste. Se hai lavorato così premi "Confermo". Se no, tocca la tua riga per aprirla in grande, sistema le ore e poi premi "Confermo".</p>';
+  if(mode==='mie')h+='<p class="hint">La tua riga mostra le ore previste. Se hai lavorato così premi "Confermo". Se no, tocca il giorno per aprirlo in grande, sistema le ore e poi premi "Confermo".</p>';
   if(mode==='capo'&&!locked&&db&&loaded&&!Object.keys(docs).length)h+=`<button class="big sec" data-a="copy">Copia i turni della settimana scorsa</button>`;
   let hrs='<span></span>';for(let i=0;i<N;i+=2)hrs+=`<span class="h">${Math.floor((START+i*30)/60)}</span>`;hrs+='<span class="h" style="grid-column:auto;text-align:right">Tot</span>';
   for(let i=0;i<7;i++){
