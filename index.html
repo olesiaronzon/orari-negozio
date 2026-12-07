@@ -136,7 +136,7 @@ select,input[type=text]{width:100%;min-height:50px;border-radius:10px;border:1px
 .bg .bc.on{color:#111;font-weight:700}
 .dvw{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-4px 0 4px}.dvw .back{margin:0}
 .vg{--rh:max(14px,calc((100dvh - var(--th,150px) - 196px - env(safe-area-inset-bottom)) / 24))}
-.vg .cell{height:var(--rh);border-radius:4px}.vg .t{line-height:var(--rh);font-size:11px}
+.vg .cell{height:var(--rh);width:var(--rh);justify-self:center;border-radius:4px}.vg .t{line-height:var(--rh);font-size:11px}
 .vg .ph{top:var(--th,116px);padding:2px;font-size:13px}.vg .ph small{font-size:11px}
 .sh .vg .cell{height:28px}.sh .vg .t{line-height:28px}
 .sh.full{height:100dvh;max-height:100dvh;border-radius:0;max-width:560px;display:flex;flex-direction:column;overflow:hidden;touch-action:none;overscroll-behavior:contain;padding-top:calc(12px + env(safe-area-inset-top))}
@@ -198,6 +198,16 @@ const CL=s=>(s>=9&&s<=14)||s>=22; /* chiuso: 12:30-15:30 e dopo le 19:00 */
 const PINH={"vittorio": "4cbd77d1c28c34e972c789ab510fccdec09e1b7164a25a6765a985b0d291caeb", "marilj": "474e0f9fe9b8a06bed2cb26d31a2fe28137ad81fdc0de378493c61f81f3d2997", "francesca": "0c44d3e29c59c3e235c46024d7c417fc65ba82c04404256fc149836e61c26306", "letizia": "cf0f460803c69a5d7b5b9326e24e80bc845f2d5049ee0f7ea39abc2c10f640b6", "eleonora": "451599fee12de264a55bfb9616ae9fc1a55a72fcd4b5ee862b70f6cd6df08392", "olesia": "1bde4fde4b0f8b7a66029818abe6b588348209be760a1739f88199e88c552259"};
 let okId=null;try{okId=localStorage.getItem('orari-ok')}catch(e){}
 const capoOk=true;
+const APPV='20261207174815'; /* cambia a ogni pubblicazione: serve per aggiornare l'app salvata sulla schermata Home */
+async function checkUpd(force){
+  try{const t=await (await fetch('./index.html?t='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
+    if(m&&m[1]>APPV){let tried=null;try{tried=sessionStorage.getItem('orari-upd')}catch(_){}
+      if(tried!==m[1]){try{sessionStorage.setItem('orari-upd',m[1])}catch(_){}location.replace(location.pathname+'?v='+m[1]);return}
+      if(force){toast('Aggiornamento in arrivo, riprova tra un minuto');return}}
+    if(force)toast('Hai già la versione più nuova')}catch(e){if(force)toast('Controlla la connessione')}
+}
+setTimeout(()=>checkUpd(false),1500);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd(false)});
 const PIN_ON=false; /* PIN spenti per ora: rimettere true per riattivarli */
 if(!PIN_ON)okId='*';
 async function pinOk(id,pin){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('orari:'+id+':'+pin));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')===PINH[id]}
@@ -268,7 +278,7 @@ function render(){
   top.hidden=false;tabs.hidden=false;
   const d0=wk,d6=addD(wk,6);
   const rng=d0.getMonth()===d6.getMonth()?`${d0.getDate()}–${d6.getDate()} ${MM[d6.getMonth()]}`:`${d0.getDate()} ${MM[d0.getMonth()]} – ${d6.getDate()} ${MM[d6.getMonth()]}`;
-  top.innerHTML=`<div class="row"><span class="me"><span class="dot" style="--c:${p.c}"></span>Ciao ${p.n}</span><button class="sw" data-a="who">Non sei tu?</button></div>
+  top.innerHTML=`<div class="row"><span class="me"><span class="dot" style="--c:${p.c}"></span>Ciao ${p.n}</span><button class="sw" data-a="upd" title="Aggiorna l'app" style="text-decoration:none;font-size:18px">⟳</button><button class="sw" data-a="who" style="margin-left:6px">Non sei tu?</button></div>
   ${tab==='mese'&&!curDay?`<div class="wk"><button data-a="mo" data-v="-1" aria-label="Mese prima">‹</button><b>${MESI[mon.getMonth()]} ${mon.getFullYear()}</b><button data-a="mo" data-v="1" aria-label="Mese dopo">›</button></div>`:`<div class="wk"><button data-a="wk" data-v="-1" aria-label="${curDay?'Giorno prima':'Settimana prima'}">‹</button><b>${curDay?dayLbl(curDay):'Settimana '+rng}</b><button data-a="wk" data-v="1" aria-label="${curDay?'Giorno dopo':'Settimana dopo'}">›</button></div>`}`;
   const T=isCapo(me)?[['sett','Turni'],['riep','Settimana'],['mese','Mese']]:[['sett','Turni'],['mie','Le mie ore'],['mese','Mese']];
   tabs.innerHTML=T.map(([k,l])=>`<button data-a="tab" data-v="${k}"${tab===k&&!curDay?' aria-current="page"':''}>${l}</button>`).join('');
@@ -369,7 +379,7 @@ function dayView(){
     return {k,who:p.id,on:work[k],cls:s=>!done?'':(!work[k].has(s)&&done.has(s)?'plus':work[k].has(s)&&!done.has(s)?'miss':'')}});
   const info=P.map(p=>{const x=rec(key(d,p.id));if(!x||x.st==='prev')return '';return `<div class="note"><b style="color:var(--ink)">${p.n}:</b> ${x.st==='ok'?'confermato ✓':'fatto '+esc(runs(x.done||[]))}${x.nota?' · '+esc(x.nota):''}</div>`}).join('');
   return `<div class="dvw"><button class="back" data-a="back">‹ Settimana</button>${capo&&locked?'<span class="note" style="margin:0">Settimana confermata: non si modifica</span>':''}</div>
-  ${dayGrid(cols,capo&&!locked)}
+  ${gridHTML(cols,capo&&!locked)}
   ${capo?`<div class="leg2"><span><span class="cell on"></span>previsto</span><span><span class="cell miss"></span>previsto ma non fatto</span><span><span class="cell plus"></span>fatto in più</span></div>`:''}
   ${info?'<div class="chlist">'+info+'</div>':''}
   <button class="big sec" data-a="back">Fatto</button>`;
@@ -569,6 +579,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)cl
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
   const a=b.dataset.a,v=b.dataset.v;
+  if(a==='upd'){toast('Controllo aggiornamenti…');checkUpd(true);return}
   if(a==='big'){bigSheet(v);return}
   if(a==='fill'){fillBig(v);return}
   if(a==='iam'){if(PIN_ON&&okId!==v){pwSheet(v);return}me=v;tab=null;curDay=null;try{localStorage.setItem('orari-me',v)}catch(_){}render()}
