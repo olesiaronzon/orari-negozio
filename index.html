@@ -153,6 +153,7 @@ select,input[type=text]{width:100%;min-height:50px;border-radius:10px;border:1px
 .mgw .mg .h{font-size:12px}.mgw .mg .tt{font-size:13px}
 .mgw .mg>span:first-child{position:sticky;left:0;background:var(--card);z-index:2}
 }
+.dtot{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:2px 0 4px}.dtot span{display:flex;align-items:center;gap:5px}.dtot .dot{width:9px;height:9px}
 .dg{display:grid;grid-template-columns:84px repeat(12,minmax(0,40px));gap:3px;align-items:center;user-select:none;-webkit-user-select:none;margin:6px 0 14px}
 .dg .dh2{grid-column:span 2;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
 .dg .dn{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px;line-height:1.1}
@@ -338,13 +339,13 @@ function weekView(mode){ /* capo: modifica previsto · view: solo vedere · mie:
 }
 
 function dayGrid(cols,editable){ /* giorno aperto: due blocchi (8-14, 14-20), persone in riga, quadratini */
-  let h='';
+  let h=`<div class="dtot">${cols.map(c=>`<span style="--c:${BY[c.who].c}"><i class="dot" style="--c:${BY[c.who].c}"></i>${BY[c.who].n} <b data-tot="${esc(c.k)}">${fh(c.on.size*30)}</b></span>`).join('')}</div>`;
   for(const b of [0,1]){
     const a0=b*12;
     h+=`<div class="dg"><span></span>`;
     for(let i=0;i<12;i+=2)h+=`<span class="dh2">${Math.floor((START+(a0+i)*30)/60)}</span>`;
     for(const c of cols){
-      h+=`<span class="dn" style="--c:${BY[c.who].c}"><i class="dot" style="--c:${BY[c.who].c}"></i>${BY[c.who].n}${b===0?`<small data-tot="${esc(c.k)}">${fh(c.on.size*30)}</small>`:''}</span>`;
+      h+=`<span class="dn" style="--c:${BY[c.who].c}"><i class="dot" style="--c:${BY[c.who].c}"></i>${BY[c.who].n}</span>`;
       for(let s=a0;s<a0+12;s++)h+=`<span class="cell dq${c.on.has(s)?' on':''}${s%2===0?' hr2':''}${editable?'':' ro'}${CL(s)?' cl':''} ${c.cls?c.cls(s):''}" style="--c:${BY[c.who].c}"${editable?` data-k="${esc(c.k)}" data-s="${s}"`:''}></span>`;
     }
     h+='</div>';
