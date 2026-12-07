@@ -135,7 +135,7 @@ select,input[type=text]{width:100%;min-height:50px;border-radius:10px;border:1px
 .bg .bc{height:40px;border-radius:9px;display:flex;align-items:center;padding-left:10px;font-size:13px;color:var(--mut)}
 .bg .bc.on{color:#111;font-weight:700}
 .dvw{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-4px 0 4px}.dvw .back{margin:0}
-.vg{--rh:max(14px,calc((100dvh - var(--th,150px) - 216px - env(safe-area-inset-bottom)) / 24))}
+.vg{--rh:max(14px,calc((100dvh - var(--th,150px) - 216px - var(--xh,0px) - env(safe-area-inset-bottom)) / 24))}
 .vg .cell{height:var(--rh);width:var(--rh);justify-self:center;border-radius:4px}.vg .cell.full{border-top:0}.vg .t.half{font-size:9px;opacity:.6}.vg .t{line-height:var(--rh);font-size:11px}
 .vg .ph{top:var(--th,116px);padding:2px;font-size:13px}.vg .ph small{font-size:11px}
 .sh .vg .cell{height:28px}.sh .vg .t{line-height:28px}
@@ -162,6 +162,14 @@ select,input[type=text]{width:100%;min-height:50px;border-radius:10px;border:1px
 .vg{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 8px 10px}.vg .ph{background:var(--card)}
 .dz{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 50%,var(--line))}.dzf{background:var(--bad);color:#fff}
 .dh .dlx{margin-left:10px;color:var(--bad)}
+.tools.sm{margin:0 0 0 auto;gap:6px}.tools.sm button{min-height:34px;padding:0 10px;font-size:16px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.tools button{min-height:38px;padding:0 12px;border-radius:19px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;font-weight:600}
+.tools button[aria-pressed="true"]{background:color-mix(in srgb,var(--ink) 18%,var(--card));border-color:var(--ink)}
+.dnote{display:block;width:100%;text-align:left;margin:0 0 8px;padding:8px 10px;border-radius:10px;border:1px dashed var(--line);background:color-mix(in srgb,#f5c542 10%,var(--card));color:var(--ink);font-size:14px;min-height:38px}
+.dnote.empty{color:var(--mut);background:transparent}
+.dh .ni{font-size:13px}
+.pdfb{margin-top:14px}
 </style></head><body>
 <div class="top" id="top" hidden></div>
 <main id="app"><p class="empty">Carico l'app…</p></main>
@@ -191,7 +199,7 @@ const monday=d=>addD(d,-((d.getDay()+6)%7));
 const tm=i=>{const m=START+i*30;return Math.floor(m/60)+':'+pad(m%60)};
 const fh=m=>{const a=Math.abs(m),h=Math.floor(a/60),r=a%60;return h+'h'+(r?' '+pad(r):'')};
 const fd=m=>(m>0?'+':m<0?'−':'')+fh(m);
-const dayLbl=s=>{const d=parse(s);return GG[(d.getDay()+6)%7]+' '+d.getDate()+' '+MM[d.getMonth()]};
+const dayLbl=s=>{const d=parse(s);return GG[(d.getDay()+6)%7]+' '+d.getDate()+' '+MM[d.getMonth()]+(d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():'')};
 const slots=a=>Array.isArray(a)?[...new Set(a.filter(n=>Number.isInteger(n)&&n>=0&&n<N))].sort((x,y)=>x-y):[];
 const runs=a=>{const r=[];for(const i of a){const l=r[r.length-1];if(l&&l[1]===i)l[1]=i+1;else r.push([i,i+1])}return r.map(([s,e])=>tm(s)+'–'+tm(e)).join(' · ')};
 const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
@@ -201,7 +209,7 @@ const CL=s=>(s>=9&&s<=14)||s>=22; /* chiuso: 12:30-15:30 e dopo le 19:00 */
 const PINH={"vittorio": "4cbd77d1c28c34e972c789ab510fccdec09e1b7164a25a6765a985b0d291caeb", "marilj": "474e0f9fe9b8a06bed2cb26d31a2fe28137ad81fdc0de378493c61f81f3d2997", "francesca": "0c44d3e29c59c3e235c46024d7c417fc65ba82c04404256fc149836e61c26306", "letizia": "cf0f460803c69a5d7b5b9326e24e80bc845f2d5049ee0f7ea39abc2c10f640b6", "eleonora": "451599fee12de264a55bfb9616ae9fc1a55a72fcd4b5ee862b70f6cd6df08392", "olesia": "1bde4fde4b0f8b7a66029818abe6b588348209be760a1739f88199e88c552259"};
 let okId=null;try{okId=localStorage.getItem('orari-ok')}catch(e){}
 const capoOk=true;
-const APPV='20261207181349'; /* cambia a ogni pubblicazione: serve per aggiornare l'app salvata sulla schermata Home */
+const APPV='20261207195521'; /* cambia a ogni pubblicazione: serve per aggiornare l'app salvata sulla schermata Home */
 async function checkUpd(force){
   try{const t=await (await fetch('./index.html?t='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
     if(m&&m[1]>APPV){let tried=null;try{tried=sessionStorage.getItem('orari-upd')}catch(_){}
@@ -219,7 +227,8 @@ const key=(day,who)=>day+'_'+who;
 let me=null;try{me=localStorage.getItem('orari-me')}catch(e){}
 if(!BY[me]||(PIN_ON&&okId!==me))me=null;
 let tab=null,wk=monday(new Date()),docs={},db=null,unsub=null,loaded=false,slow=false,noDb=false,curDay=null,tTimer=null;
-let work={},pend={},paint=null,sheet=null,locked=false,unsubL=null;
+let work={},pend={},paint=null,sheet=null,locked=false,unsubL=null,wnotes={};
+let showNotes=false;try{showNotes=localStorage.getItem('orari-note')==='1'}catch(e){}
 let mon=new Date(new Date().getFullYear(),new Date().getMonth(),1),mdocs={},unsubM=null,mLoaded=false;
 const MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 
@@ -235,14 +244,14 @@ const weekHas=()=>Object.values(docs).some(x=>slots(x.plan).length);
 /* settimana tutta vuota = come nuova: niente blocco */
 function fixLock(){
   locked=lockRaw&&(!loaded||weekHas());
-  if(lockRaw&&loaded&&!weekHas()&&db){lockRaw=false;db.doc('settimane/'+ymd(wk)).set({locked:false,by:me||'',at:Date.now()}).catch(()=>{})}
+  if(lockRaw&&loaded&&!weekHas()&&db){lockRaw=false;db.doc('settimane/'+ymd(wk)).set({locked:false,by:me||'',at:Date.now()},{merge:true}).catch(()=>{})}
 }
 function subscribe(){
   if(!db)return;if(unsub)unsub();
   loaded=false;slow=false;
   const t=setTimeout(()=>{slow=true;render()},10000);
-  if(unsubL)unsubL();locked=false;lockRaw=false;
-  unsubL=db.doc('settimane/'+ymd(wk)).onSnapshot(s=>{lockRaw=!!(s.exists&&s.data().locked);fixLock();if(!paint)render()},()=>{});
+  if(unsubL)unsubL();locked=false;lockRaw=false;wnotes={};
+  unsubL=db.doc('settimane/'+ymd(wk)).onSnapshot(s=>{lockRaw=!!(s.exists&&s.data().locked);wnotes=(s.exists&&s.data().note)||{};fixLock();if(!paint)render()},()=>{});
   unsub=db.collection('ore').where('week','==',ymd(wk)).onSnapshot({includeMetadataChanges:true},snap=>{
     docs={};for(const d of snap.docs)if(d.exists)docs[d.id]=d.data();
     if(!snap.metadata.fromCache){loaded=true;slow=false;clearTimeout(t)}
@@ -288,7 +297,7 @@ function render(){
   const p=BY[me];if(!tab)tab='sett';
   top.hidden=false;tabs.hidden=false;
   const d0=wk,d6=addD(wk,6);
-  const rng=d0.getMonth()===d6.getMonth()?`${d0.getDate()}–${d6.getDate()} ${MM[d6.getMonth()]}`:`${d0.getDate()} ${MM[d0.getMonth()]} – ${d6.getDate()} ${MM[d6.getMonth()]}`;
+  const rng=d0.getMonth()===d6.getMonth()?`${d0.getDate()}–${d6.getDate()} ${MM[d6.getMonth()]}`:`${d0.getDate()} ${MM[d0.getMonth()]} – ${d6.getDate()} ${MM[d6.getMonth()]}`+(d6.getFullYear()!==new Date().getFullYear()?' '+d6.getFullYear():'');
   top.innerHTML=`<div class="row"><span class="me"><span class="dot" style="--c:${p.c}"></span>Ciao ${p.n}</span><button class="sw" data-a="upd" title="Aggiorna l'app" style="text-decoration:none;font-size:18px">⟳</button><button class="sw" data-a="who" style="margin-left:6px">Non sei tu?</button></div>
   ${tab==='mese'&&!curDay?`<div class="wk"><button data-a="mo" data-v="-1" aria-label="Mese prima">‹</button><b>${MESI[mon.getMonth()]} ${mon.getFullYear()}</b><button data-a="mo" data-v="1" aria-label="Mese dopo">›</button></div>`:`<div class="wk"><button data-a="wk" data-v="-1" aria-label="${curDay?'Giorno prima':'Settimana prima'}">‹</button><b>${curDay?dayLbl(curDay):'Settimana '+rng}</b><button data-a="wk" data-v="1" aria-label="${curDay?'Giorno dopo':'Settimana dopo'}">›</button></div>`}`;
   const T=isCapo(me)?[['sett','Turni'],['riep','Settimana'],['mese','Mese']]:[['sett','Turni'],['mie','Le mie ore'],['mese','Mese']];
@@ -309,9 +318,11 @@ function whoView(){
 }
 const legend=()=>`<div class="legend">${P.map(p=>`<span><span class="dot" style="--c:${p.c}"></span>${p.n}</span>`).join('')}</div>`;
 
+const tools=()=>`<div class="tools"><button data-a="cal">📅 Vai a un giorno</button><button data-a="notes" aria-pressed="${showNotes}">📝 Note giornate</button></div>`;
+const dnote=d=>{const n=wnotes[d];return showNotes?`<button class="dnote${n?'':' empty'}" data-a="dnote" data-v="${d}">📝 ${n?esc(n):'Aggiungi una nota per questo giorno'}</button>`:''};
 function weekView(mode){ /* capo: modifica previsto · view: solo vedere · mie: la propria riga modifica le ore fatte */
   const today=ymd(new Date());
-  let h=mode==='mie'||mode==='rev'?'':legend();
+  let h=(mode==='capo'?tools():'')+(mode==='mie'||mode==='rev'?'':legend());
   if(mode==='capo'&&locked)h+='<div class="msg" style="border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card))">✓ Settimana confermata. Per cambiare qualcosa premi "Modifica settimana" in fondo.</div>';
   else if(mode==='capo')h+='<p class="hint">Dal telefono tocca un giorno (o "Apri giorno") per aprirlo in grande e colorare comodo. Si salva da solo. Le zone scure sono gli orari di chiusura.</p>';
   if(mode==='mie')h+='<p class="hint">La tua riga mostra le ore previste. Se hai lavorato così premi "Confermo". Se no, tocca il giorno per aprirlo in grande, sistema le ore e poi premi "Confermo".</p>';
@@ -352,7 +363,7 @@ function weekView(mode){ /* capo: modifica previsto · view: solo vedere · mie:
       if(x&&x.st!=='prev')act+=`<span class="wait">${x.cap?'· '+(x.capBy&&BY[x.capBy]?'approvato da '+BY[x.capBy].n:'approvato'):'· da approvare da Vittorio o Marilj'}</span>`;
       if(x)act+=`<button class="lnk" data-a="nota" data-v="${esc(d)}">${x.nota?'Nota: '+esc(x.nota):'Aggiungi nota'}</button>`;
       if(act)act=`<div class="act">${act}</div>`}
-    h+=`<section class="day${d===today?' today':''}"><div class="dh"><b>${GG[i]}</b><span>${parse(d).getDate()} ${MM[parse(d).getMonth()]}</span>${mode==='mie'||mode==='rev'?'':`<button class="dl" data-a="day" data-v="${d}">Apri giorno</button>${mode==='capo'&&!locked&&P.some(p=>planOf(d,p.id).length)?`<button class="dl dlx" data-a="ask" data-v="d:${d}">Cancella giorno</button>`:''}`}</div>${g}${act}</section>`;
+    h+=`<section class="day${d===today?' today':''}"><div class="dh"><b>${GG[i]}</b><span>${parse(d).getDate()} ${MM[parse(d).getMonth()]}</span>${mode==='capo'&&!showNotes&&wnotes[d]?'<span class="ni" title="C\'è una nota">📝</span>':''}${mode==='mie'||mode==='rev'?'':`<button class="dl" data-a="day" data-v="${d}">Apri giorno</button>${mode==='capo'&&!locked&&P.some(p=>planOf(d,p.id).length)?`<button class="dl dlx" data-a="ask" data-v="d:${d}">Cancella giorno</button>`:''}`}</div>${mode==='capo'?dnote(d):''}${g}${act}</section>`;
   }
   if(mode==='capo'&&db&&(locked||weekHas()))h+=locked?`<button class="big sec" data-a="unlock">Modifica settimana</button>`:`<button class="big" data-a="lock">✓ Conferma settimana</button>${Object.values(docs).some(x=>slots(x.plan).length)?'<button class="big sec dz" data-a="ask" data-v="wk">Cancella tutti i turni della settimana</button>':''}`;
   if(mode==='mie'||mode==='rev')h+=`<div class="leg2"><span><span class="cell on"></span>lavorato</span><span><span class="cell miss"></span>previsto ma non fatto</span><span><span class="cell plus"></span>fatto in più</span><span><span class="cell cl"></span>chiuso</span></div>`;
@@ -389,8 +400,9 @@ function dayView(){
     const done=x&&x.st!=='prev'&&x.done?new Set(x.done):null;
     return {k,who:p.id,on:work[k],cls:s=>!done?'':(!work[k].has(s)&&done.has(s)?'plus':work[k].has(s)&&!done.has(s)?'miss':'')}});
   const info=P.map(p=>{const x=rec(key(d,p.id));if(!x||x.st==='prev')return '';return `<div class="note"><b style="color:var(--ink)">${p.n}:</b> ${x.st==='ok'?'confermato ✓':'fatto '+esc(runs(x.done||[]))}${x.nota?' · '+esc(x.nota):''}</div>`}).join('');
-  return `<div class="dvw"><button class="back" data-a="back">‹ Settimana</button>${capo&&locked?'<span class="note" style="margin:0">Settimana confermata: non si modifica</span>':''}</div>
-  ${gridHTML(cols,capo&&!locked)}
+  return `<div class="dvw"><button class="back" data-a="back">‹ Settimana</button>${capo&&locked?'<span class="note" style="margin:0">Settimana confermata: non si modifica</span>':''}${capo?`<span class="tools sm"><button data-a="cal" aria-label="Vai a un giorno">📅</button><button data-a="notes" aria-pressed="${showNotes}" aria-label="Note giornate">📝</button></span>`:''}</div>
+  ${capo?dnote(d):''}
+  <div${capo&&showNotes?' style="--xh:46px"':''}>${gridHTML(cols,capo&&!locked)}</div>
   ${capo?`<div class="leg2"><span><span class="cell on"></span>previsto</span><span><span class="cell miss"></span>previsto ma non fatto</span><span><span class="cell plus"></span>fatto in più</span></div>`:''}
   ${info?'<div class="chlist">'+info+'</div>':''}
   ${capo&&!locked&&P.some(p=>planOf(d,p.id).length)?`<button class="big sec dz" data-a="ask" data-v="d:${d}">Cancella tutti i turni del giorno</button>`:''}
@@ -456,6 +468,7 @@ function meseView(){
   h+=`<p class="note">${capo?`Qui ci sono solo le ore confermate o modificate dalle ragazze e approvate da te o da ${CAPI.filter(c=>c.id!==me).map(c=>c.n).join(' o ')}. I numeri in grigio con "?" sono confermati dalla ragazza ma non ancora approvati, e non entrano nei totali.`:'Qui ci sono solo le ore confermate o modificate da te e approvate da Vittorio o Marilj.'}</p>`;
   const w=ppl.filter(p=>wait[p.id]||todo[p.id]).map(p=>`<div class="note">${capo?`<b style="color:var(--ink)">${p.n}:</b> `:''}${wait[p.id]?fh(wait[p.id])+' in attesa di approvazione':''}${wait[p.id]&&todo[p.id]?' · ':''}${todo[p.id]?todo[p.id]+(todo[p.id]>1?' giorni':' giorno')+' ancora da confermare':''}</div>`).join('');
   if(w&&!capo)h+=`<div class="chlist"><h2>Non ancora contate</h2>${w}</div>`;
+  if(capo&&mLoaded)h+=`<button class="big pdfb" data-a="pdf">Esporta PDF del mese</button>`;
   return h;
 }
 
@@ -497,6 +510,94 @@ function pwSheet(id){
   $('#sh').innerHTML=`<h2>Ciao ${BY[id].n}</h2><form id="fp"><div class="lbl">Il tuo PIN (4 cifre)</div><input type="password" id="pw" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" style="font-size:28px;letter-spacing:12px;text-align:center">
   <button class="big" type="submit">Entra</button></form><button class="big sec" data-a="close">Annulla</button>`;
   $('#ov').hidden=false;$('#pw').focus();
+}
+
+/* PDF del mese, fatto qui senza librerie esterne */
+function pdfMake(){
+  const W=595,H=842,pages=[];let cur=null;
+  const enc=t=>{let o='';for(const ch of String(t)){let c=ch.codePointAt(0);if(c===0x2013||c===0x2014)c=0x96;else if(c===0x2019)c=0x92;else if(c===0x20ac)c=0x80;else if(c>255)c=63;const b=String.fromCharCode(c);o+=b==='('||b===')'||b==='\\'?'\\'+b:b}return o};
+  const rgb=h=>{const n=parseInt(h.slice(1),16);return [(n>>16)/255,(n>>8&255)/255,(n&255)/255].map(v=>v.toFixed(3)).join(' ')};
+  const api={W,H,
+    page(){cur=[];pages.push(cur)},
+    text(x,y,t,sz=10,b=false,col='#000000'){cur.push(`BT ${rgb(col)} rg /${b?'F2':'F1'} ${sz} Tf ${x.toFixed(1)} ${(H-y).toFixed(1)} Td (${enc(t)}) Tj ET`)},
+    rect(x,y,w,h,col){cur.push(`${rgb(col)} rg ${x.toFixed(1)} ${(H-y-h).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)} re f`)},
+    line(x1,y1,x2,y2,col='#bbbbbb'){cur.push(`${rgb(col)} RG 0.5 w ${x1.toFixed(1)} ${(H-y1).toFixed(1)} m ${x2.toFixed(1)} ${(H-y2).toFixed(1)} l S`)},
+    bytes(){
+      const objs=[],np=pages.length;
+      objs[1]='<< /Type /Catalog /Pages 2 0 R >>';
+      objs[2]=`<< /Type /Pages /Kids [${pages.map((_,i)=>(5+i*2)+' 0 R').join(' ')}] /Count ${np} >>`;
+      objs[3]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+      objs[4]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+      pages.forEach((ops,i)=>{const st=ops.join('\n');
+        objs[5+i*2]=`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6+i*2} 0 R >>`;
+        objs[6+i*2]=`<< /Length ${st.length} >>\nstream\n${st}\nendstream`});
+      let out='%PDF-1.4\n%\xe2\xe3\xcf\xd3\n';const off=[];
+      for(let i=1;i<objs.length;i++){off[i]=out.length;out+=`${i} 0 obj\n${objs[i]}\nendobj\n`}
+      const x=out.length;out+=`xref\n0 ${objs.length}\n0000000000 65535 f \n`+off.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('');
+      out+=`trailer\n<< /Size ${objs.length} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF`;
+      const u=new Uint8Array(out.length);for(let i=0;i<out.length;i++)u[i]=out.charCodeAt(i)&255;return u}
+  };
+  return api;
+}
+const fhd=m=>fh(m)+'  ('+String(m/60).replace('.',',')+' ore)';
+function exportPdf(){
+  if(!mLoaded){toast('Aspetta che il mese sia caricato');return}
+  const y0=mon.getFullYear(),m0=mon.getMonth(),tot={},wait={},todo={};
+  const cols=P.filter(p=>Object.values(mdocs).some(x=>x.who===p.id));
+  if(!cols.length){toast('Nessun turno in questo mese');return}
+  for(const id in mdocs){const x=norm(mdocs[id]);if(!BY[x.who]||isCapo(x.who))continue;
+    if(x.st==='prev'){if(x.plan.length||x.done?.length)todo[x.who]=(todo[x.who]||0)+1;continue}
+    const mm=workedMin(x);if(!mm)continue;if(x.cap)tot[x.who]=(tot[x.who]||0)+mm;else wait[x.who]=(wait[x.who]||0)+mm}
+  const pdf=pdfMake(),L=40,R=pdf.W-40,GRAY='#666666';let y=0;
+  const title=`Ore lavorate – ${MESI[m0]} ${y0}`,now=new Date();
+  const head=()=>{pdf.page();y=46;pdf.text(L,y,title,18,true);y+=16;pdf.text(L,y,`Creato il ${now.getDate()}/${now.getMonth()+1}/${now.getFullYear()}. Contano solo le ore confermate dalle dipendenti e approvate dai titolari.`,8.5,false,GRAY);y+=18};
+  head();
+  pdf.text(L,y,'Totale ore del mese',12,true);y+=8;
+  for(const p of cols){y+=18;pdf.rect(L,y-8.5,9,9,p.c);pdf.text(L+16,y,p.n,11,true);pdf.text(L+130,y,fhd(tot[p.id]||0),11)}
+  y+=10;
+  const pend=cols.filter(p=>wait[p.id]||todo[p.id]);
+  if(pend.length){y+=14;pdf.text(L,y,'Attenzione, non ancora contate nel totale:',9.5,true,'#b45309');
+    for(const p of pend){y+=13;pdf.text(L+10,y,`${p.n}: ${[wait[p.id]?fh(wait[p.id])+' da approvare':'',todo[p.id]?todo[p.id]+(todo[p.id]>1?' giorni':' giorno')+' da confermare':''].filter(Boolean).join(', ')}`,9.5,false,'#b45309')}}
+  y+=26;pdf.text(L,y,'Dettaglio giorno per giorno',12,true);y+=10;
+  const cw0=110,cw=Math.min(110,(R-L-cw0)/cols.length),RH=15;
+  const xs=cols.map((_,i)=>L+cw0+i*cw);
+  const thead=()=>{pdf.rect(L,y,R-L,RH+2,'#2f2f2f');pdf.text(L+5,y+11,'Giorno',9.5,true,'#ffffff');cols.forEach((p,i)=>{pdf.rect(xs[i]+5,y+5,7,7,p.c);pdf.text(xs[i]+16,y+11,p.n,9.5,true,'#ffffff')});y+=RH+2};
+  const need=h=>{if(y+h>pdf.H-40){head();thead()}};
+  thead();
+  let d=new Date(y0,m0,1);
+  while(d.getMonth()===m0){
+    const ws=monday(d),we=addD(ws,6),wt={};
+    need(RH*2);pdf.rect(L,y,R-L,RH,'#e6e6e6');pdf.text(L+5,y+10.5,`Settimana ${ws.getDate()} ${MM[ws.getMonth()]} – ${we.getDate()} ${MM[we.getMonth()]}`,8.5,true,'#333333');y+=RH;
+    for(let i=0;i<7;i++){const dd=addD(ws,i);if(dd.getMonth()!==m0)continue;const ds=ymd(dd);
+      need(RH);pdf.text(L+5,y+10.5,`${GG[i].slice(0,3)} ${dd.getDate()}`,9.5,false,i>4?GRAY:'#000000');
+      cols.forEach((p,j)=>{const x=norm(mdocs[key(ds,p.id)]);if(!x||!(x.plan.length||x.done?.length))return;
+        if(x.st==='prev'){pdf.text(xs[j]+5,y+10.5,'da confermare',8.5,false,'#b45309');return}
+        const mm=workedMin(x);if(x.cap){wt[p.id]=(wt[p.id]||0)+mm;pdf.text(xs[j]+5,y+10.5,fh(mm),9.5)}else pdf.text(xs[j]+5,y+10.5,fh(mm)+' (da approvare)',8.5,false,GRAY)});
+      y+=RH;pdf.line(L,y,R,y,'#dddddd')}
+    need(RH);pdf.text(L+5,y+10.5,'Totale settimana',9,true);cols.forEach((p,j)=>pdf.text(xs[j]+5,y+10.5,fh(wt[p.id]||0),9.5,true));y+=RH+4;
+    d=addD(ws,7);
+  }
+  need(RH+6);pdf.rect(L,y,R-L,RH+4,'#2f2f2f');pdf.text(L+5,y+12.5,'Totale mese',10,true,'#ffffff');cols.forEach((p,j)=>pdf.text(xs[j]+5,y+12.5,fh(tot[p.id]||0),10,true,'#ffffff'));
+  const blob=new Blob([pdf.bytes()],{type:'application/pdf'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=`ore-${MESI[m0].toLowerCase()}-${y0}.pdf`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  toast('PDF creato');
+}
+function calSheet(){
+  sheet={cal:true};const v=curDay||ymd(new Date());
+  $('#sh').innerHTML=`<h2>Vai a un giorno</h2><form id="fc"><input type="date" id="cd" value="${v}" required style="font-size:20px;min-height:52px">
+  <button class="big" type="submit">Apri il giorno</button></form><button class="big sec" data-a="today">Oggi</button><button class="big sec" data-a="close">Annulla</button>`;
+  $('#ov').hidden=false;
+}
+function goDay(d){curDay=d;const nw=monday(parse(d));if(ymd(nw)!==ymd(wk)){wk=nw;docs={};subscribe()}tab='sett';closeSh();render();scrollTo(0,0)}
+function dnoteSheet(d){
+  sheet={dn:d};
+  $('#sh').innerHTML=`<h2>Nota per ${dayLbl(d)}</h2><form id="fdn"><textarea id="dnt" maxlength="300" rows="3" placeholder="es. bastava una persona" style="width:100%;font:inherit;font-size:17px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)">${esc(wnotes[d])}</textarea>
+  <button class="big" type="submit">Salva nota</button></form>${wnotes[d]?'<button class="big sec dz" data-a="dnx">Cancella nota</button>':''}<button class="big sec" data-a="close">Annulla</button>`;
+  $('#ov').hidden=false;
+}
+async function saveDnote(d,t){
+  if(!db)return;
+  try{await db.doc('settimane/'+ymd(monday(parse(d)))).set({note:{[d]:t}},{merge:true});if(ymd(monday(parse(d)))===ymd(wk))wnotes={...wnotes,[d]:t};closeSh();render();toast(t?'Nota salvata':'Nota cancellata')}catch(_){toast('Non salvato, riprova')}
 }
 function askClear(v){
   sheet={clr:v};const day=v.startsWith('d:')?v.slice(2):null;
@@ -541,6 +642,8 @@ document.addEventListener('submit',async e=>{
   if(e.target.id==='fp'){
     const id=sheet.capo;if(await pinOk(id,$('#pw').value.trim())){okId=id;try{localStorage.setItem('orari-ok',id);localStorage.setItem('orari-me',id)}catch(_){}me=id;tab=null;curDay=null;closeSh();render()}
     else{toast('PIN sbagliato');$('#pw').value=''}
+  }else if(e.target.id==='fc'){const v=$('#cd').value;if(v)goDay(v);
+  }else if(e.target.id==='fdn'&&sheet){saveDnote(sheet.dn,$('#dnt').value.trim().slice(0,300));
   }else if(e.target.id==='fn'&&sheet&&db){
     const day=sheet.day,k=key(day,me),x=rec(k),nota=$('#nt').value.trim().slice(0,200);
     try{if(x)await db.doc('ore/'+k).update({nota});else toast('Prima colora le ore di quel giorno');closeSh()}catch(_){toast('Non salvato, riprova')}
@@ -603,6 +706,12 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
   const a=b.dataset.a,v=b.dataset.v;
   if(a==='ask'){askClear(v);return}
+  if(a==='cal'){calSheet();return}
+  if(a==='today'){goDay(ymd(new Date()));return}
+  if(a==='notes'){showNotes=!showNotes;try{localStorage.setItem('orari-note',showNotes?'1':'0')}catch(_){}render();return}
+  if(a==='dnote'){dnoteSheet(v);return}
+  if(a==='dnx'){saveDnote(sheet.dn,'');return}
+  if(a==='pdf'){exportPdf();return}
   if(a==='clr'){doClear(v);return}
   if(a==='upd'){toast('Controllo aggiornamenti…');checkUpd(true);return}
   if(a==='big'){bigSheet(v);return}
@@ -624,7 +733,7 @@ document.addEventListener('click',async e=>{
   else if(a==='copy'){b.disabled=true;b.textContent='Copio…';await copyPrev()}
   else if(a==='ok'){const x=rec(v);if(!x||!db)return;const done=x.done??x.plan;try{await db.doc('ore/'+v).update({st:same(done,x.plan)?'ok':'mod',done,cap:false,at:Date.now()});toast('Confermato ✓')}catch(_){toast('Non salvato, riprova')}}
   else if(a==='nota')noteSheet(v);
-  else if(a==='lock'||a==='unlock'){if(!db)return;b.disabled=true;try{await db.doc('settimane/'+ymd(wk)).set({locked:a==='lock',by:me,at:Date.now()});toast(a==='lock'?'Settimana confermata':'Ora puoi modificare')}catch(_){toast('Non salvato, riprova');b.disabled=false}}
+  else if(a==='lock'||a==='unlock'){if(!db)return;b.disabled=true;try{await db.doc('settimane/'+ymd(wk)).set({locked:a==='lock',by:me,at:Date.now()},{merge:true});toast(a==='lock'?'Settimana confermata':'Ora puoi modificare')}catch(_){toast('Non salvato, riprova');b.disabled=false}}
 
 });
 
