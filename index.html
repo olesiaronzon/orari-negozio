@@ -160,6 +160,7 @@ select,input[type=text]{width:100%;min-height:50px;border-radius:10px;border:1px
 .dg .dn .dot{width:9px;height:9px;flex:none}.dg .dn small{color:var(--mut);font-weight:600;margin-left:auto;padding-right:4px}
 .dg .cell.dq{height:auto;aspect-ratio:1;border-radius:5px}.dg .cell.hr2{box-shadow:-2px 0 0 var(--line)}
 .vg{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 8px 10px}.vg .ph{background:var(--card)}
+.dz{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 50%,var(--line))}.dzf{background:var(--bad);color:#fff}
 </style></head><body>
 <div class="top" id="top" hidden></div>
 <main id="app"><p class="empty">Carico l'app…</p></main>
@@ -199,7 +200,7 @@ const CL=s=>(s>=9&&s<=14)||s>=22; /* chiuso: 12:30-15:30 e dopo le 19:00 */
 const PINH={"vittorio": "4cbd77d1c28c34e972c789ab510fccdec09e1b7164a25a6765a985b0d291caeb", "marilj": "474e0f9fe9b8a06bed2cb26d31a2fe28137ad81fdc0de378493c61f81f3d2997", "francesca": "0c44d3e29c59c3e235c46024d7c417fc65ba82c04404256fc149836e61c26306", "letizia": "cf0f460803c69a5d7b5b9326e24e80bc845f2d5049ee0f7ea39abc2c10f640b6", "eleonora": "451599fee12de264a55bfb9616ae9fc1a55a72fcd4b5ee862b70f6cd6df08392", "olesia": "1bde4fde4b0f8b7a66029818abe6b588348209be760a1739f88199e88c552259"};
 let okId=null;try{okId=localStorage.getItem('orari-ok')}catch(e){}
 const capoOk=true;
-const APPV='20261207175426'; /* cambia a ogni pubblicazione: serve per aggiornare l'app salvata sulla schermata Home */
+const APPV='20261207175630'; /* cambia a ogni pubblicazione: serve per aggiornare l'app salvata sulla schermata Home */
 async function checkUpd(force){
   try{const t=await (await fetch('./index.html?t='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
     if(m&&m[1]>APPV){let tried=null;try{tried=sessionStorage.getItem('orari-upd')}catch(_){}
@@ -344,7 +345,7 @@ function weekView(mode){ /* capo: modifica previsto · view: solo vedere · mie:
       if(act)act=`<div class="act">${act}</div>`}
     h+=`<section class="day${d===today?' today':''}"><div class="dh"><b>${GG[i]}</b><span>${parse(d).getDate()} ${MM[parse(d).getMonth()]}</span>${mode==='mie'||mode==='rev'?'':`<button class="dl" data-a="day" data-v="${d}">Apri giorno</button>`}</div>${g}${act}</section>`;
   }
-  if(mode==='capo'&&db)h+=locked?`<button class="big sec" data-a="unlock">Modifica settimana</button>`:`<button class="big" data-a="lock">✓ Conferma settimana</button>`;
+  if(mode==='capo'&&db)h+=locked?`<button class="big sec" data-a="unlock">Modifica settimana</button>`:`<button class="big" data-a="lock">✓ Conferma settimana</button>${Object.values(docs).some(x=>slots(x.plan).length)?'<button class="big sec dz" data-a="ask" data-v="wk">Cancella tutti i turni della settimana</button>':''}`;
   if(mode==='mie'||mode==='rev')h+=`<div class="leg2"><span><span class="cell on"></span>lavorato</span><span><span class="cell miss"></span>previsto ma non fatto</span><span><span class="cell plus"></span>fatto in più</span><span><span class="cell cl"></span>chiuso</span></div>`;
   return h;
 }
@@ -383,6 +384,7 @@ function dayView(){
   ${gridHTML(cols,capo&&!locked)}
   ${capo?`<div class="leg2"><span><span class="cell on"></span>previsto</span><span><span class="cell miss"></span>previsto ma non fatto</span><span><span class="cell plus"></span>fatto in più</span></div>`:''}
   ${info?'<div class="chlist">'+info+'</div>':''}
+  ${capo&&!locked&&P.some(p=>planOf(d,p.id).length)?`<button class="big sec dz" data-a="ask" data-v="d:${d}">Cancella tutti i turni del giorno</button>`:''}
   <button class="big sec" data-a="back">Fatto</button>`;
 }
 
@@ -487,6 +489,17 @@ function pwSheet(id){
   <button class="big" type="submit">Entra</button></form><button class="big sec" data-a="close">Annulla</button>`;
   $('#ov').hidden=false;$('#pw').focus();
 }
+function askClear(v){
+  sheet={clr:v};const day=v.startsWith('d:')?v.slice(2):null;
+  $('#sh').innerHTML=`<h2>Cancellare i turni?</h2><p class="note" style="margin:0 0 12px">Si cancellano i turni ${day?'di '+dayLbl(day):'di tutta la settimana'} per tutte le ragazze, così puoi rifarli da capo. Le ore già confermate dalle ragazze restano.</p>
+  <button class="big dzf" data-a="clr" data-v="${esc(v)}">Sì, cancella</button><button class="big sec" data-a="close">Annulla</button>`;
+  $('#ov').hidden=false;
+}
+function doClear(v){
+  const days=v.startsWith('d:')?[v.slice(2)]:[0,1,2,3,4,5,6].map(i=>ymd(addD(wk,i)));
+  for(const d of days)for(const p of P){const k=key(d,p.id);if(!rec(k)&&!work[k])continue;work[k]=new Set();if(db)schedule(k)}
+  closeSh();render();toast('Turni cancellati');
+}
 function closeSh(){$('#ov').hidden=true;sheet=null;$('#sh').classList.remove('full');document.body.style.overflow=''}
 /* editor grande per un giorno e una persona (comodo da telefono) */
 const RANGES={m:[0,1,2,3,4,5,6,7,8],p:[15,16,17,18,19,20,21]};
@@ -580,6 +593,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)cl
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
   const a=b.dataset.a,v=b.dataset.v;
+  if(a==='ask'){askClear(v);return}
+  if(a==='clr'){doClear(v);return}
   if(a==='upd'){toast('Controllo aggiornamenti…');checkUpd(true);return}
   if(a==='big'){bigSheet(v);return}
   if(a==='fill'){fillBig(v);return}
