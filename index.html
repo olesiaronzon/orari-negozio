@@ -161,6 +161,7 @@ select,input[type=text]{width:100%;min-height:50px;border-radius:10px;border:1px
 .dg .cell.dq{height:auto;aspect-ratio:1;border-radius:5px}.dg .cell.hr2{box-shadow:-2px 0 0 var(--line)}
 .vg{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 8px 10px}.vg .ph{background:var(--card)}
 .dz{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 50%,var(--line))}.dzf{background:var(--bad);color:#fff}
+.dh .dlx{margin-left:10px;color:var(--bad)}
 </style></head><body>
 <div class="top" id="top" hidden></div>
 <main id="app"><p class="empty">Carico l'app…</p></main>
@@ -200,7 +201,7 @@ const CL=s=>(s>=9&&s<=14)||s>=22; /* chiuso: 12:30-15:30 e dopo le 19:00 */
 const PINH={"vittorio": "4cbd77d1c28c34e972c789ab510fccdec09e1b7164a25a6765a985b0d291caeb", "marilj": "474e0f9fe9b8a06bed2cb26d31a2fe28137ad81fdc0de378493c61f81f3d2997", "francesca": "0c44d3e29c59c3e235c46024d7c417fc65ba82c04404256fc149836e61c26306", "letizia": "cf0f460803c69a5d7b5b9326e24e80bc845f2d5049ee0f7ea39abc2c10f640b6", "eleonora": "451599fee12de264a55bfb9616ae9fc1a55a72fcd4b5ee862b70f6cd6df08392", "olesia": "1bde4fde4b0f8b7a66029818abe6b588348209be760a1739f88199e88c552259"};
 let okId=null;try{okId=localStorage.getItem('orari-ok')}catch(e){}
 const capoOk=true;
-const APPV='20261207175836'; /* cambia a ogni pubblicazione: serve per aggiornare l'app salvata sulla schermata Home */
+const APPV='20261207175946'; /* cambia a ogni pubblicazione: serve per aggiornare l'app salvata sulla schermata Home */
 async function checkUpd(force){
   try{const t=await (await fetch('./index.html?t='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
     if(m&&m[1]>APPV){let tried=null;try{tried=sessionStorage.getItem('orari-upd')}catch(_){}
@@ -343,7 +344,7 @@ function weekView(mode){ /* capo: modifica previsto · view: solo vedere · mie:
       if(x&&x.st!=='prev')act+=`<span class="wait">${x.cap?'· '+(x.capBy&&BY[x.capBy]?'approvato da '+BY[x.capBy].n:'approvato'):'· da approvare da Vittorio o Marilj'}</span>`;
       if(x)act+=`<button class="lnk" data-a="nota" data-v="${esc(d)}">${x.nota?'Nota: '+esc(x.nota):'Aggiungi nota'}</button>`;
       if(act)act=`<div class="act">${act}</div>`}
-    h+=`<section class="day${d===today?' today':''}"><div class="dh"><b>${GG[i]}</b><span>${parse(d).getDate()} ${MM[parse(d).getMonth()]}</span>${mode==='mie'||mode==='rev'?'':`<button class="dl" data-a="day" data-v="${d}">Apri giorno</button>`}</div>${g}${act}</section>`;
+    h+=`<section class="day${d===today?' today':''}"><div class="dh"><b>${GG[i]}</b><span>${parse(d).getDate()} ${MM[parse(d).getMonth()]}</span>${mode==='mie'||mode==='rev'?'':`<button class="dl" data-a="day" data-v="${d}">Apri giorno</button>${mode==='capo'&&!locked&&P.some(p=>planOf(d,p.id).length)?`<button class="dl dlx" data-a="ask" data-v="d:${d}">Cancella giorno</button>`:''}`}</div>${g}${act}</section>`;
   }
   if(mode==='capo'&&db)h+=locked?`<button class="big sec" data-a="unlock">Modifica settimana</button>`:`<button class="big" data-a="lock">✓ Conferma settimana</button>${Object.values(docs).some(x=>slots(x.plan).length)?'<button class="big sec dz" data-a="ask" data-v="wk">Cancella tutti i turni della settimana</button>':''}`;
   if(mode==='mie'||mode==='rev')h+=`<div class="leg2"><span><span class="cell on"></span>lavorato</span><span><span class="cell miss"></span>previsto ma non fatto</span><span><span class="cell plus"></span>fatto in più</span><span><span class="cell cl"></span>chiuso</span></div>`;
