@@ -139,6 +139,13 @@ select,input[type=text]{width:100%;min-height:50px;border-radius:10px;border:1px
 .vg .cell{height:var(--rh);border-radius:4px}.vg .t{line-height:var(--rh);font-size:11px}
 .vg .ph{top:var(--th,116px);padding:2px;font-size:13px}.vg .ph small{font-size:11px}
 .sh .vg .cell{height:28px}.sh .vg .t{line-height:28px}
+.sh.full{height:100dvh;max-height:100dvh;border-radius:0;max-width:560px;display:flex;flex-direction:column;overflow:hidden;touch-action:none;overscroll-behavior:contain;padding-top:calc(12px + env(safe-area-inset-top))}
+.sh.full .bh{margin-bottom:6px;flex:none}
+.sh.full .bg{flex:1;min-height:0;grid-template-rows:repeat(12,1fr);margin:4px 0 8px}
+.sh.full .bg .bc{height:auto;min-height:0}.sh.full .bg .bt{line-height:normal;align-self:center}
+.sh.full .qk{grid-template-columns:repeat(4,1fr);gap:6px;flex:none}.sh.full .qk button{padding:7px 2px;font-size:13px}
+.sh.full .bhint{flex:none;margin:6px 0;font-size:12px;color:var(--mut)}
+.sh.full .big{flex:none;margin-top:0}
 </style></head><body>
 <div class="top" id="top" hidden></div>
 <main id="app"><p class="empty">Carico l'app…</p></main>
@@ -271,7 +278,7 @@ function weekView(mode){ /* capo: modifica previsto · view: solo vedere · mie:
   for(let i=0;i<7;i++){
     const d=ymd(addD(wk,i));
     const edit=(mode==='capo'&&!locked)||mode==='mie';
-    let g=`<div class="mg ed">${hrs}`;
+    let g=`<div class="mg ed"${mode==='mie'?` data-a="big" data-v="${esc('d:'+key(d,me))}" style="cursor:pointer"`:''}>${hrs}`;
     for(const p of P){
       const k=key(d,p.id),x=rec(k);let on,dk=null,ex=()=>'',dim='';
       if(mode==='capo'){if(!pend[k])work[k]=new Set(x?.plan||[]);on=work[k];dk=locked?null:k;
@@ -434,10 +441,10 @@ function pwSheet(id){
   <button class="big" type="submit">Entra</button></form><button class="big sec" data-a="close">Annulla</button>`;
   $('#ov').hidden=false;$('#pw').focus();
 }
-function closeSh(){$('#ov').hidden=true;sheet=null}
+function closeSh(){$('#ov').hidden=true;sheet=null;$('#sh').classList.remove('full');document.body.style.overflow=''}
 /* editor grande per un giorno e una persona (comodo da telefono) */
 const RANGES={m:[0,1,2,3,4,5,6,7,8],p:[15,16,17,18,19,20,21]};
-function bigSheet(k){sheet={big:true,k};drawBig();$('#ov').hidden=false}
+function bigSheet(k){sheet={big:true,k};drawBig();$('#sh').classList.add('full');document.body.style.overflow='hidden';$('#ov').hidden=false}
 function drawBig(){
   if(!sheet||!sheet.big)return;
   const k=sheet.k,mie=k.startsWith('d:'),kk=mie?k.slice(2):k,i=kk.indexOf('_'),day=kk.slice(0,i),who=kk.slice(i+1),p=BY[who],x=rec(kk);
@@ -449,10 +456,9 @@ function drawBig(){
     for(const s of [r*2,r*2+1])g+=`<span class="cell bc${on.has(s)?' on':''}${CL(s)?' cl':''}${ex(s)}" style="--c:${p.c}" data-k="${esc(k)}" data-s="${s}">${tm(s)}</span>`}
   g+='</div>';
   $('#sh').innerHTML=`<div class="bh"><span class="dot" style="--c:${p.c}"></span><div><b>${p.n}</b><small>${dayLbl(day)}</small></div><b class="btot" data-tot="${esc(k)}">${fh(on.size*30)}</b></div>
-  <div class="qk"><button data-a="fill" data-v="m">Mattina<small>8–12:30</small></button><button data-a="fill" data-v="p">Pomeriggio<small>15:30–19</small></button><button data-a="fill" data-v="t">Tutto il giorno</button><button data-a="fill" data-v="x">Cancella</button></div>
-  <p class="hint" style="margin:8px 0">Tocca un quadratino per colorarlo o cancellarlo, oppure trascina il dito per colorarne tanti.${mie?' Poi ricordati di premere "Confermo".':''}</p>
   ${g}
-  ${mie?`<div class="leg2"><span><span class="cell on" style="--c:${p.c}"></span>lavorato</span><span><span class="cell miss" style="--c:${p.c}"></span>previsto ma non fatto</span><span><span class="cell plus" style="--c:${p.c}"></span>fatto in più</span></div>`:''}
+  <div class="qk"><button data-a="fill" data-v="m">Mattina<small>8–12:30</small></button><button data-a="fill" data-v="p">Pomer.<small>15:30–19</small></button><button data-a="fill" data-v="t">Tutto<small>il giorno</small></button><button data-a="fill" data-v="x">Cancella<small>tutto</small></button></div>
+  <p class="bhint">Tocca o trascina il dito sui quadratini.${mie?' Poi premi "Confermo" sotto il giorno.':''}${mie?' A righe: fatto in più. Tratteggio: previsto ma non fatto.':''}</p>
   <button class="big" data-a="close">Fatto</button>`;
 }
 function fillBig(v){
