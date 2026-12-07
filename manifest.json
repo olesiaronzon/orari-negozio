@@ -1,1 +1,1 @@
-{"name": "Orari negozio", "short_name": "Orari", "start_url": "./", "display": "standalone", "background_color": "#f4f1ea", "theme_color": "#f4f1ea", "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}]}
+{"name": "Orari negozio", "short_name": "Orari", "start_url": "./", "display": "standalone", "background_color": "#121212", "theme_color": "#121212", "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}]}
