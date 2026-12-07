@@ -149,7 +149,7 @@ select,input[type=text]{width:100%;min-height:50px;border-radius:10px;border:1px
 @media(max-width:699px){
 .mgw{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}.mgw::-webkit-scrollbar{display:none}
 .mgw .mg{grid-template-columns:66px repeat(24,24px) 44px;width:max-content;gap:2px}
-.mgw .mg .c{height:24px;border-radius:3px}.mgw .mg .n{position:sticky;left:0;z-index:2;background:var(--card);line-height:24px;font-size:13px}
+.mgw .mg .c{height:24px;border-radius:3px;touch-action:pan-x pan-y}.mgw .mg .n{position:sticky;left:0;z-index:2;background:var(--card);line-height:24px;font-size:13px}
 .mgw .mg .h{font-size:12px}.mgw .mg .tt{font-size:13px}
 .mgw .mg>span:first-child{position:sticky;left:0;background:var(--card);z-index:2}
 }
@@ -253,8 +253,8 @@ async function flush(k){
   if(p.again){p.again=false;flush(k)}else{delete pend[k]}
 }
 
-let SX=0,syncing=false;
-document.addEventListener('scroll',e=>{const w=e.target;if(!w.classList||!w.classList.contains('mgw')||syncing)return;SX=w.scrollLeft;syncing=true;document.querySelectorAll('.mgw').forEach(o=>{if(o!==w)o.scrollLeft=SX});requestAnimationFrame(()=>syncing=false)},true);
+const SX={}; /* scorrimento a destra/sinistra: ogni giorno per conto suo */
+document.addEventListener('scroll',e=>{const w=e.target;if(w.classList&&w.classList.contains('mgw'))SX[w.dataset.d]=w.scrollLeft},true);
 function render(){
   const app=$('#app'),top=$('#top'),tabs=$('#tabs');
   if(!me){top.hidden=true;tabs.hidden=true;app.innerHTML=whoView();return}
@@ -272,7 +272,7 @@ function render(){
   else if(!loaded&&db)warn=`<p class="empty">Carico i turni…</p>`;
   document.documentElement.style.setProperty('--th',top.offsetHeight+'px');
   if(sheet&&sheet.big&&!paint)setTimeout(drawBig,0);
-  setTimeout(()=>document.querySelectorAll('.mgw').forEach(w=>w.scrollLeft=SX),0);
+  setTimeout(()=>document.querySelectorAll('.mgw').forEach(w=>{if(SX[w.dataset.d])w.scrollLeft=SX[w.dataset.d]}),0);
   app.innerHTML=warn+(curDay?dayView():tab==='sett'?weekView(isCapo(me)?'capo':'view'):tab==='riep'?riepView():tab==='mese'?meseView():mieView());
 }
 
@@ -293,7 +293,7 @@ function weekView(mode){ /* capo: modifica previsto · view: solo vedere · mie:
   for(let i=0;i<7;i++){
     const d=ymd(addD(wk,i));
     const edit=(mode==='capo'&&!locked)||mode==='mie';
-    let g=`<div class="mgw"><div class="mg ed"${mode==='mie'?` data-a="big" data-v="${esc('d:'+key(d,me))}" style="cursor:pointer"`:''}>${hrs}`;
+    let g=`<div class="mgw" data-d="${d}"><div class="mg ed"${mode==='mie'?` data-a="big" data-v="${esc('d:'+key(d,me))}" style="cursor:pointer"`:''}>${hrs}`;
     for(const p of P){
       const k=key(d,p.id),x=rec(k);let on,dk=null,ex=()=>'',dim='';
       if(mode==='capo'){if(!pend[k])work[k]=new Set(x?.plan||[]);on=work[k];dk=locked?null:k;
