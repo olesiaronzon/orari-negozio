@@ -24,7 +24,8 @@ button{cursor:pointer;border:0;background:none}
 .dot{width:14px;height:14px;border-radius:4px;flex:none;background:var(--c)}
 .sw{margin-left:auto;font-size:14px;color:var(--mut);text-decoration:underline;min-height:44px;padding:0 4px}
 .wk{display:flex;align-items:center;justify-content:space-between;margin-top:4px;gap:8px}
-.wk b{font-size:20px;font-weight:800;text-align:center}
+.wk b{font-size:20px;font-weight:800;text-align:center;white-space:nowrap}
+@media(max-width:430px){.wk b.lg{font-size:clamp(14px,4.4vw,18px)}}
 .wk button{width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:22px;line-height:1;flex:none}
 main{max-width:1000px;margin:0 auto;padding:14px max(4vw,14px)}
 h1{font-size:30px;line-height:1.05;margin:4px 0 12px;text-wrap:balance}
@@ -199,7 +200,7 @@ const monday=d=>addD(d,-((d.getDay()+6)%7));
 const tm=i=>{const m=START+i*30;return Math.floor(m/60)+':'+pad(m%60)};
 const fh=m=>{const a=Math.abs(m),h=Math.floor(a/60),r=a%60;return h+'h'+(r?' '+pad(r):'')};
 const fd=m=>(m>0?'+':m<0?'−':'')+fh(m);
-const dayLbl=s=>{const d=parse(s);return GG[(d.getDay()+6)%7]+' '+d.getDate()+' '+MM[d.getMonth()]+(d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():'')};
+const dayLbl=s=>{const d=parse(s);return GG[(d.getDay()+6)%7]+' '+d.getDate()+' '+MM[d.getMonth()]+' '+d.getFullYear()};
 const slots=a=>Array.isArray(a)?[...new Set(a.filter(n=>Number.isInteger(n)&&n>=0&&n<N))].sort((x,y)=>x-y):[];
 const runs=a=>{const r=[];for(const i of a){const l=r[r.length-1];if(l&&l[1]===i)l[1]=i+1;else r.push([i,i+1])}return r.map(([s,e])=>tm(s)+'–'+tm(e)).join(' · ')};
 const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
@@ -209,7 +210,7 @@ const CL=s=>(s>=9&&s<=14)||s>=22; /* chiuso: 12:30-15:30 e dopo le 19:00 */
 const PINH={"vittorio": "4cbd77d1c28c34e972c789ab510fccdec09e1b7164a25a6765a985b0d291caeb", "marilj": "474e0f9fe9b8a06bed2cb26d31a2fe28137ad81fdc0de378493c61f81f3d2997", "francesca": "0c44d3e29c59c3e235c46024d7c417fc65ba82c04404256fc149836e61c26306", "letizia": "cf0f460803c69a5d7b5b9326e24e80bc845f2d5049ee0f7ea39abc2c10f640b6", "eleonora": "451599fee12de264a55bfb9616ae9fc1a55a72fcd4b5ee862b70f6cd6df08392", "olesia": "1bde4fde4b0f8b7a66029818abe6b588348209be760a1739f88199e88c552259"};
 let okId=null;try{okId=localStorage.getItem('orari-ok')}catch(e){}
 const capoOk=true;
-const APPV='20261207195521'; /* cambia a ogni pubblicazione: serve per aggiornare l'app salvata sulla schermata Home */
+const APPV='20261207200728'; /* cambia a ogni pubblicazione: serve per aggiornare l'app salvata sulla schermata Home */
 async function checkUpd(force){
   try{const t=await (await fetch('./index.html?t='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
     if(m&&m[1]>APPV){let tried=null;try{tried=sessionStorage.getItem('orari-upd')}catch(_){}
@@ -297,9 +298,9 @@ function render(){
   const p=BY[me];if(!tab)tab='sett';
   top.hidden=false;tabs.hidden=false;
   const d0=wk,d6=addD(wk,6);
-  const rng=d0.getMonth()===d6.getMonth()?`${d0.getDate()}–${d6.getDate()} ${MM[d6.getMonth()]}`:`${d0.getDate()} ${MM[d0.getMonth()]} – ${d6.getDate()} ${MM[d6.getMonth()]}`+(d6.getFullYear()!==new Date().getFullYear()?' '+d6.getFullYear():'');
+  const rng=(d0.getMonth()===d6.getMonth()?`${d0.getDate()}–${d6.getDate()} ${MM[d6.getMonth()]}`:`${d0.getDate()} ${MM[d0.getMonth()]} – ${d6.getDate()} ${MM[d6.getMonth()]}`)+' '+d6.getFullYear();
   top.innerHTML=`<div class="row"><span class="me"><span class="dot" style="--c:${p.c}"></span>Ciao ${p.n}</span><button class="sw" data-a="upd" title="Aggiorna l'app" style="text-decoration:none;font-size:18px">⟳</button><button class="sw" data-a="who" style="margin-left:6px">Non sei tu?</button></div>
-  ${tab==='mese'&&!curDay?`<div class="wk"><button data-a="mo" data-v="-1" aria-label="Mese prima">‹</button><b>${MESI[mon.getMonth()]} ${mon.getFullYear()}</b><button data-a="mo" data-v="1" aria-label="Mese dopo">›</button></div>`:`<div class="wk"><button data-a="wk" data-v="-1" aria-label="${curDay?'Giorno prima':'Settimana prima'}">‹</button><b>${curDay?dayLbl(curDay):'Settimana '+rng}</b><button data-a="wk" data-v="1" aria-label="${curDay?'Giorno dopo':'Settimana dopo'}">›</button></div>`}`;
+  ${tab==='mese'&&!curDay?`<div class="wk"><button data-a="mo" data-v="-1" aria-label="Mese prima">‹</button><b>${MESI[mon.getMonth()]} ${mon.getFullYear()}</b><button data-a="mo" data-v="1" aria-label="Mese dopo">›</button></div>`:`<div class="wk"><button data-a="wk" data-v="-1" aria-label="${curDay?'Giorno prima':'Settimana prima'}">‹</button>${(t=>`<b${t.length>22?' class="lg"':''}>${t}</b>`)(curDay?dayLbl(curDay):'Settimana '+rng)}<button data-a="wk" data-v="1" aria-label="${curDay?'Giorno dopo':'Settimana dopo'}">›</button></div>`}`;
   const T=isCapo(me)?[['sett','Turni'],['riep','Settimana'],['mese','Mese']]:[['sett','Turni'],['mie','Le mie ore'],['mese','Mese']];
   tabs.innerHTML=T.map(([k,l])=>`<button data-a="tab" data-v="${k}"${tab===k&&!curDay?' aria-current="page"':''}>${l}</button>`).join('');
   let warn='';
