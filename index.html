@@ -201,7 +201,7 @@ const CL=s=>(s>=9&&s<=14)||s>=22; /* chiuso: 12:30-15:30 e dopo le 19:00 */
 const PINH={"vittorio": "4cbd77d1c28c34e972c789ab510fccdec09e1b7164a25a6765a985b0d291caeb", "marilj": "474e0f9fe9b8a06bed2cb26d31a2fe28137ad81fdc0de378493c61f81f3d2997", "francesca": "0c44d3e29c59c3e235c46024d7c417fc65ba82c04404256fc149836e61c26306", "letizia": "cf0f460803c69a5d7b5b9326e24e80bc845f2d5049ee0f7ea39abc2c10f640b6", "eleonora": "451599fee12de264a55bfb9616ae9fc1a55a72fcd4b5ee862b70f6cd6df08392", "olesia": "1bde4fde4b0f8b7a66029818abe6b588348209be760a1739f88199e88c552259"};
 let okId=null;try{okId=localStorage.getItem('orari-ok')}catch(e){}
 const capoOk=true;
-const APPV='20261207180958'; /* cambia a ogni pubblicazione: serve per aggiornare l'app salvata sulla schermata Home */
+const APPV='20261207181349'; /* cambia a ogni pubblicazione: serve per aggiornare l'app salvata sulla schermata Home */
 async function checkUpd(force){
   try{const t=await (await fetch('./index.html?t='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
     if(m&&m[1]>APPV){let tried=null;try{tried=sessionStorage.getItem('orari-upd')}catch(_){}
@@ -231,7 +231,7 @@ const workedMin=x=>x.st==='prev'||!x.done?0:x.done.length*30;
 function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(tTimer);tTimer=setTimeout(()=>el.hidden=true,2600)}
 
 let lockRaw=false;
-const weekHas=()=>Object.values(docs).some(x=>slots(x.plan).length||slots(x.done).length);
+const weekHas=()=>Object.values(docs).some(x=>slots(x.plan).length);
 /* settimana tutta vuota = come nuova: niente blocco */
 function fixLock(){
   locked=lockRaw&&(!loaded||weekHas());
