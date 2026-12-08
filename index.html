@@ -2,7 +2,7 @@
 <html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Orari negozio</title>
-<link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Orari"><meta name="theme-color" content="#121212"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="icon" href="favicon.ico?v=2" sizes="any"><link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=2"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Orari"><meta name="theme-color" content="#121212"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -228,7 +228,7 @@ const CL=s=>(s>=9&&s<=14)||s>=22; /* chiuso: 12:30-15:30 e dopo le 19:00 */
 const PINH={"vittorio": "1273283854036a4d8844008cea1a0b360fbf83f9d344893e24c5a6ac47f8f8db", "marilj": "c2178acce250a50c5b52e87f87e33a91c792e1111248113832aa6be349060492", "francesca": "0c44d3e29c59c3e235c46024d7c417fc65ba82c04404256fc149836e61c26306", "letizia": "cf0f460803c69a5d7b5b9326e24e80bc845f2d5049ee0f7ea39abc2c10f640b6", "eleonora": "451599fee12de264a55bfb9616ae9fc1a55a72fcd4b5ee862b70f6cd6df08392"};
 let okId=null;try{okId=localStorage.getItem('orari-ok')}catch(e){}
 const capoOk=true;
-const APPV='20261208093300'; /* cambia a ogni pubblicazione: serve per aggiornare l'app salvata sulla schermata Home */
+const APPV='20261208093529'; /* cambia a ogni pubblicazione: serve per aggiornare l'app salvata sulla schermata Home */
 async function checkUpd(force){
   try{const t=await (await fetch('./index.html?t='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
     if(m&&m[1]>APPV){let tried=null;try{tried=sessionStorage.getItem('orari-upd')}catch(_){}
